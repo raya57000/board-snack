@@ -52,9 +52,17 @@ jobs:
           fi
           echo "Clé déposée : $(stat -c %s android/cle/board.jks) octets, empreinte $(sha256sum android/cle/board.jks | cut -c1-12)"
 
-      - name: Compiler l'APK
+      - name: Lire le mot de passe de la clé (même si du texte a été collé autour)
         env:
-          CLE_MDP: ${{ secrets.CLE_MDP }}
+          MDP_BRUT: ${{ secrets.CLE_MDP }}
+        run: |
+          MDP=$(printf '%s' "$MDP_BRUT" | grep -oE '[A-Za-z0-9]{20}' | tail -1)
+          [ -z "$MDP" ] && MDP=$(printf '%s' "$MDP_BRUT" | tr -d ' \r\n\t')
+          echo "::add-mask::$MDP"
+          echo "Longueur collée : ${#MDP_BRUT} caractères, retenue : ${#MDP}"
+          echo "CLE_MDP=$MDP" >> "$GITHUB_ENV"
+
+      - name: Compiler l'APK
         run: |
           set +e
           gradle -p android assembleRelease --no-daemon 2>&1 | tee build.log
