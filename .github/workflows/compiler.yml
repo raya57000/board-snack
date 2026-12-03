@@ -55,7 +55,15 @@ jobs:
       - name: Compiler l'APK
         env:
           CLE_MDP: ${{ secrets.CLE_MDP }}
-        run: gradle -p android assembleRelease --no-daemon
+        run: |
+          set +e
+          gradle -p android assembleRelease --no-daemon 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            # remonter les lignes d'erreur en annotations lisibles
+            grep -E "^e: |error:|What went wrong|> |Could not|FAILURE" build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done
+            exit $code
+          fi
 
       - name: Publier l'APK (lien de téléchargement fixe)
         env:
