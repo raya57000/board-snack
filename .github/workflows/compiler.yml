@@ -45,9 +45,11 @@ jobs:
         run: |
           if [ -z "$CLE_SIGNATURE" ]; then echo "::error::Secret CLE_SIGNATURE manquant (Settings > Secrets and variables > Actions)"; exit 1; fi
           mkdir -p android/cle
-          # on ne garde que les caractères utiles (espaces ou retours à la ligne collés par erreur)
-          printf '%s' "$CLE_SIGNATURE" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/cle/board.jks \
-            || { echo "::error::Le secret CLE_SIGNATURE est mal collé : recopier toute la longue ligne du fichier"; exit 1; }
+          # on garde la longue suite de caractères de la clé, même si du texte autour a été collé avec
+          printf '%s' "$CLE_SIGNATURE" | tr -d ' \r\n\t' | grep -oE '[A-Za-z0-9+/=]{1000,}' | head -1 | base64 -d > android/cle/board.jks 2>/dev/null || true
+          if [ "$(stat -c %s android/cle/board.jks)" -lt 1000 ]; then
+            echo "::error::Le secret CLE_SIGNATURE est incomplet (longueur collée : ${#CLE_SIGNATURE} caractères, attendu environ 3500)"; exit 1
+          fi
           echo "Clé déposée : $(stat -c %s android/cle/board.jks) octets, empreinte $(sha256sum android/cle/board.jks | cut -c1-12)"
 
       - name: Compiler l'APK
