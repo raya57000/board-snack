@@ -1,0 +1,131 @@
+// Règles métier du board. Fonctions pures : aucune lecture d'horloge, de réseau ou de stockage ici.
+// Tout ce qui décide "quel jour", "quelles tâches", "quoi reporter" est écrit UNE SEULE FOIS dans ce fichier.
+
+// --- Dates -------------------------------------------------------------
+
+// Date locale -> "AAAA-MM-JJ" (jamais toISOString, qui passe en UTC).
+export function dateVersCle(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// "AAAA-MM-JJ" -> Date locale à midi (midi évite les pièges du changement d'heure).
+export function cleVersDate(cle) {
+  const [a, m, j] = cle.split("-").map(Number);
+  return new Date(a, m - 1, j, 12, 0, 0);
+}
+
+// "HH:MM" -> minutes depuis minuit.
+export function minutes(hhmm) {
+  const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+// Jour "de travail" en cours : avant l'heure de bascule, on est encore la veille.
+// Ex. bascule 03:00, il est 01:30 le 4 -> on est toujours le 3.
+export function cleJour(maintenant, bascule = "00:00") {
+  const minActuelles = maintenant.getHours() * 60 + maintenant.getMinutes();
+  if (minActuelles >= minutes(bascule)) return dateVersCle(maintenant);
+  const veille = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - 1, 12);
+  return dateVersCle(veille);
+}
+
+export function decalerCle(cle, nbJours) {
+  const d = cleVersDate(cle);
+  return dateVersCle(new Date(d.getFullYear(), d.getMonth(), d.getDate() + nbJours, 12));
+}
+
+// 1 = lundi ... 7 = dimanche
+export function jourSemaine(cle) {
+  const j = cleVersDate(cle).getDay();
+  return j === 0 ? 7 : j;
+}
+
+export const NOMS_JOURS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+
+// --- Tâches du jour ---------------------------------------------------
+
+// Liste complète des tâches d'un jour donné.
+// Chaque tâche : { cle, nom, cat, section, reportee }
+// - fixes : celles des sections de la config (tous les jours)
+// - hebdo : celles du planning pour ce jour de semaine, rangées dans la section marquée "hebdo"
+// - reportées : celles enregistrées dans l'état du jour (calculées à l'ouverture du jour)
+export function tachesDuJour(config, planning, cle, etat) {
+  const liste = [];
+  const sections = (config && config.sections) || [];
+  const sectionHebdo = sections.find((s) => s.hebdo);
+  for (const r of (etat && etat.reportees) || []) {
+    liste.push({ cle: r.cle, nom: r.nom, cat: r.cat, section: r.section, reportee: true, de: r.de });
+  }
+  for (const s of sections) {
+    for (const t of s.taches || []) {
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false });
+    }
+  }
+  if (sectionHebdo) {
+    const duJour = (planning && planning.jours && planning.jours[String(jourSemaine(cle))]) || [];
+    for (const t of duJour) {
+      liste.push({ cle: `hebdo.${t.id}`, nom: t.nom, cat: t.cat, section: sectionHebdo.id, reportee: false });
+    }
+  }
+  return liste;
+}
+
+// --- Report -----------------------------------------------------------
+
+// Tâches à reporter de la veille vers aujourd'hui.
+// Règles :
+// - non cochée et non ignorée la veille ;
+// - une tâche déjà reportée n'est jamais reportée une 2e fois ;
+// - une tâche qui existe déjà aujourd'hui (ex. tâche fixe quotidienne) n'est pas dupliquée.
+export function calculerReports(config, planning, cleAujourdhui, etatVeille) {
+  if (!etatVeille) return [];
+  const cleVeille = decalerCle(cleAujourdhui, -1);
+  const hier = tachesDuJour(config, planning, cleVeille, etatVeille);
+  const aujourdhui = new Set(tachesDuJour(config, planning, cleAujourdhui, null).map((t) => t.cle));
+  const coches = etatVeille.coches || {};
+  const ignorees = etatVeille.ignorees || {};
+  return hier
+    .filter((t) => !t.reportee && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
+    .map((t) => ({ cle: `rep.${t.cle}`, nom: t.nom, cat: t.cat, section: t.section, de: cleVeille }));
+}
+
+// État vierge d'un nouveau jour (les coches repartent de zéro à la bascule).
+export function nouvelEtat(config, planning, cle, etatVeille) {
+  return { jour: cle, coches: {}, ignorees: {}, reportees: calculerReports(config, planning, cle, etatVeille), equipe: "" };
+}
+
+// --- Coches -----------------------------------------------------------
+
+// Un tap coche, un second tap décoche. Renvoie un NOUVEL état (l'ancien n'est pas modifié).
+export function basculerCoche(etat, cleTache, prenom, heure) {
+  const coches = { ...(etat.coches || {}) };
+  if (coches[cleTache]) delete coches[cleTache];
+  else coches[cleTache] = { par: prenom || "", heure };
+  return { ...etat, coches };
+}
+
+export function ignorer(etat, cleTache) {
+  const ignorees = { ...(etat.ignorees || {}), [cleTache]: true };
+  const coches = { ...(etat.coches || {}) };
+  delete coches[cleTache];
+  return { ...etat, ignorees, coches };
+}
+
+// --- Progression ------------------------------------------------------
+
+// Tâches ignorées exclues du total.
+export function progression(taches, etat) {
+  const ign = (etat && etat.ignorees) || {};
+  const coches = (etat && etat.coches) || {};
+  const comptees = taches.filter((t) => !ign[t.cle]);
+  const faites = comptees.filter((t) => coches[t.cle]).length;
+  return { faites, total: comptees.length, fini: comptees.length > 0 && faites === comptees.length };
+}
+
+// --- Mémos ------------------------------------------------------------
+
+// Un mémo n'est visible que le jour choisi : il disparaît d'office à la bascule suivante.
+export function memosDuJour(memos, cle) {
+  return (memos || []).filter((m) => m.date === cle);
+}

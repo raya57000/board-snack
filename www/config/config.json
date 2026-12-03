@@ -1,0 +1,36 @@
+{
+  "equipe": ["Sarah", "Karim", "Inès", "Yanis"],
+  "bascule": "00:00",
+  "categories": { "Cuisine": "#3b6a8c", "Salle": "#7a5aa8", "Nettoyage": "#b0793a" },
+  "categorieHebdo": "Nettoyage",
+  "sections": [
+    { "id": "ouverture", "nom": "Ouverture", "taches": [
+      { "id": "o1", "nom": "Allumer friteuses et plancha", "cat": "Cuisine" },
+      { "id": "o2", "nom": "Relever les températures des frigos", "cat": "Cuisine" },
+      { "id": "o3", "nom": "Mettre en place le comptoir", "cat": "Salle" },
+      { "id": "o4", "nom": "Essuyer tables et chaises", "cat": "Salle" },
+      { "id": "o5", "nom": "Vérifier la caisse et le fond de caisse", "cat": "Salle" }
+    ]},
+    { "id": "prepa", "nom": "Prépa après-midi", "taches": [
+      { "id": "p1", "nom": "Couper la salade", "cat": "Cuisine" },
+      { "id": "p2", "nom": "Couper les tomates", "cat": "Cuisine" },
+      { "id": "p3", "nom": "Émincer les oignons", "cat": "Cuisine" },
+      { "id": "p4", "nom": "Préparer les sauces", "cat": "Cuisine" },
+      { "id": "p5", "nom": "Remplir les bacs de viande", "cat": "Cuisine" },
+      { "id": "p6", "nom": "Réapprovisionner les buns", "cat": "Cuisine" },
+      { "id": "p7", "nom": "Ranger les emballages", "cat": "Salle" },
+      { "id": "p8", "nom": "Remplir le frigo boissons", "cat": "Salle" },
+      { "id": "p9", "nom": "Vérifier les stocks", "cat": "Cuisine" },
+      { "id": "p10", "nom": "Sortir les poubelles", "cat": "Cuisine" }
+    ]},
+    { "id": "calme", "nom": "Au calme", "hebdo": true, "taches": [] },
+    { "id": "fermeture", "nom": "Fermeture", "taches": [
+      { "id": "f1", "nom": "Éteindre et nettoyer friteuses", "cat": "Cuisine" },
+      { "id": "f2", "nom": "Nettoyer la plancha", "cat": "Cuisine" },
+      { "id": "f3", "nom": "Filmer et ranger les produits", "cat": "Cuisine" },
+      { "id": "f4", "nom": "Laver le sol cuisine et salle", "cat": "Nettoyage" },
+      { "id": "f5", "nom": "Vider les poubelles", "cat": "Salle" },
+      { "id": "f6", "nom": "Faire la caisse", "cat": "Salle" }
+    ]}
+  ]
+}

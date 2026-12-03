@@ -1,0 +1,79 @@
+# À chaque envoi de code : tests des règles, compilation de l'APK tablette, mise en ligne de la page téléphone.
+name: Compiler
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: compiler
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests des règles (bascule, reports, progression)
+        run: node --test tests/regles.test.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Copier la page dans l'appli
+        run: |
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/www
+          cp -r www android/app/src/main/assets/www
+
+      - name: Déposer la clé de signature (secret GitHub, jamais dans le code)
+        env:
+          CLE_SIGNATURE: ${{ secrets.CLE_SIGNATURE }}
+        run: |
+          if [ -z "$CLE_SIGNATURE" ]; then echo "::error::Secret CLE_SIGNATURE manquant (Settings > Secrets and variables > Actions)"; exit 1; fi
+          mkdir -p android/cle
+          echo "$CLE_SIGNATURE" | base64 -d > android/cle/board.jks
+
+      - name: Compiler l'APK
+        env:
+          CLE_MDP: ${{ secrets.CLE_MDP }}
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Publier l'APK (lien de téléchargement fixe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk board-snack.apk
+          gh release delete derniere-version -y --cleanup-tag || true
+          gh release create derniere-version board-snack.apk \
+            --title "Board du snack – version ${{ github.run_number }}" \
+            --notes "Télécharger board-snack.apk sur la tablette et l'installer." --latest
+
+  page-telephone:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deploiement
+        uses: actions/deploy-pages@v4
