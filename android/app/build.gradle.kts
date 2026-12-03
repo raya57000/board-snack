@@ -20,9 +20,9 @@ android {
     signingConfigs {
         create("board") {
             storeFile = file("../cle/board.jks")
-            storePassword = System.getenv("CLE_MDP") ?: ""
+            storePassword = (System.getenv("CLE_MDP") ?: "").trim()
             keyAlias = "board"
-            keyPassword = System.getenv("CLE_MDP") ?: ""
+            keyPassword = (System.getenv("CLE_MDP") ?: "").trim()
         }
     }
     buildTypes {

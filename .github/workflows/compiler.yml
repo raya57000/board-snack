@@ -19,12 +19,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tests des règles (bascule, reports, progression)
         run: node --test tests/regles.test.js
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -45,7 +45,10 @@ jobs:
         run: |
           if [ -z "$CLE_SIGNATURE" ]; then echo "::error::Secret CLE_SIGNATURE manquant (Settings > Secrets and variables > Actions)"; exit 1; fi
           mkdir -p android/cle
-          echo "$CLE_SIGNATURE" | base64 -d > android/cle/board.jks
+          # on ne garde que les caractères utiles (espaces ou retours à la ligne collés par erreur)
+          printf '%s' "$CLE_SIGNATURE" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/cle/board.jks \
+            || { echo "::error::Le secret CLE_SIGNATURE est mal collé : recopier toute la longue ligne du fichier"; exit 1; }
+          echo "Clé déposée : $(stat -c %s android/cle/board.jks) octets, empreinte $(sha256sum android/cle/board.jks | cut -c1-12)"
 
       - name: Compiler l'APK
         env:
@@ -68,7 +71,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
         with:
           enablement: true
