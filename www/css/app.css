@@ -20,7 +20,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .cache { display: none !important; }
 
 /* ---------- Board tablette ---------- */
-.board { min-height: 100vh; padding: 24px 28px; display: grid; grid-template-rows: auto auto 1fr; gap: 16px; }
+.board { min-height: 100vh; padding: 20px 28px; display: grid; grid-template-rows: auto auto 1fr; gap: 14px; }
 .entete { display: flex; align-items: center; gap: 28px; }
 .date h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.1; }
 .equipe { margin-top: 4px; padding: 4px 0; font-size: 16px; color: var(--brun-doux); text-align: left; min-height: 32px; }
@@ -49,12 +49,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 
 .zone h2 { margin: 0 0 14px; font-size: 26px; font-weight: 800; }
 .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+/* Colonnes par pôle : Cuisine | Salle, séparées d'un coup d'œil par leur bandeau de couleur */
+.colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.colonnes.n1 { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.colonnes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.colonne { display: grid; gap: 10px; padding: 0 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--cat) 9%, transparent); }
+.bandeau { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; border-radius: 16px 16px 0 0; background: var(--cat); color: #fff; font-size: 21px; font-weight: 800; letter-spacing: .01em; }
+.colonne .carte { margin: 0 12px; }
+.carte::before { width: 9px; }
 .carte { position: relative; display: flex; align-items: center; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); overflow: hidden; }
 .carte::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--cat); }
-.carte .tap { flex: 1; display: flex; align-items: center; gap: 18px; min-height: 80px; padding: 12px 16px 12px 26px; text-align: left; }
+.carte .tap { flex: 1; display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 9px 14px 9px 24px; text-align: left; }
 .rond { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--cercle); display: grid; place-items: center; }
-.txt strong { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; }
-.txt small { display: block; margin-top: 4px; font-size: 14px; color: var(--brun-doux); font-weight: 600; }
+.txt strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.txt small { display: block; margin-top: 2px; font-size: 14px; color: var(--brun-doux); font-weight: 600; }
 .carte.faite { background: var(--vert-fond); border-color: var(--vert-bord); }
 .carte.faite::before { background: var(--vert-bord); }
 .carte.faite .txt strong, .carte.faite .txt small { color: var(--vert); }
@@ -83,7 +91,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .progres { flex-basis: 100%; order: 3; }
   .corps { grid-template-columns: 1fr; }
   .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grille { grid-template-columns: 1fr; }
+  .grille, .colonnes, .colonnes.n3 { grid-template-columns: 1fr; }
 }
 
 /* ---------- Écrans du gérant (téléphone) ---------- */
@@ -154,3 +162,11 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .resume { font-size: 18px; margin-bottom: 10px; }
 .resume small { display: block; color: var(--brun-doux); font-size: 13px; }
 .gerant .piste { margin-bottom: 22px; }
+
+/* Pôles côté gérant : pastille de couleur et choix du pôle */
+.pastille { display: inline-block; margin-right: 10px; padding: 2px 9px; border-radius: 7px; background: var(--cat); color: #fff; font-size: 13px; font-weight: 800; vertical-align: 2px; }
+.pastille:empty { display: none; }
+.choix-pole { display: flex; gap: 10px; margin-top: 18px; }
+.choix-pole button { flex: 1; min-height: 50px; border-radius: 12px; border: 2px solid var(--cat); color: var(--cat); background: var(--carte); font-weight: 800; font-size: 17px; }
+.choix-pole button.active { background: var(--cat); color: #fff; }
+.choix-pole + .ajout { margin-top: 10px; }

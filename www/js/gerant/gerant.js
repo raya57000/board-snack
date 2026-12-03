@@ -7,7 +7,7 @@ import * as S from "../stockage.js";
 import * as Serveur from "../serveur.js";
 import { esc, dateCourte, dateLongue, idUnique } from "../outils.js";
 
-const st = { onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
+const st = { pole: null, onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
 let racine, mode, retour;
 let actif = false;
 
@@ -35,10 +35,13 @@ function ajouterTache(nom) {
   nom = nom.trim();
   if (!nom) return;
   const jours = { ...(planning().jours || {}) };
-  jours[st.jourSel] = [...tachesPlanning(st.jourSel), { id: idUnique(), nom, cat: (config() || {}).categorieHebdo || "" }];
+  jours[st.jourSel] = [...tachesPlanning(st.jourSel), { id: idUnique(), nom, cat: poleChoisi() }];
   st.brouillon = "";
   sauverPlanning(jours);
 }
+const poles = () => Object.keys((config() || {}).categories || {});
+const poleChoisi = () => st.pole || (config() || {}).categorieHebdo || poles()[0] || "";
+const couleur = (cat) => (((config() || {}).categories || {})[cat]) || "#69717b";
 function retirerTache(id) {
   const jours = { ...(planning().jours || {}) };
   jours[st.jourSel] = tachesPlanning(st.jourSel).filter((t) => t.id !== id);
@@ -81,7 +84,7 @@ function vueJour() {
       ${l.map((t) => {
         const fait = coches[t.cle];
         const e = ign[t.cle] ? "ignorée" : fait ? `${fait.par} · ${fait.heure}` : t.reportee ? "reportée, à faire" : "à faire";
-        return `<div class="recap ${fait ? "faite" : ""} ${ign[t.cle] ? "ign" : ""}"><span>${esc(t.nom)}</span><span>${esc(e)}</span></div>`;
+        return `<div class="recap ${fait ? "faite" : ""} ${ign[t.cle] ? "ign" : ""}" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}</span><span>${esc(e)}</span></div>`;
       }).join("")}</div>`;
   }).join("");
   const maj = S.synchro.derniere ? `Mis à jour à ${S.synchro.derniere.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
@@ -97,12 +100,13 @@ function vuePlanning() {
   }).join("");
   const nomJour = R.NOMS_JOURS[st.jourSel];
   const lignes = tachesPlanning(st.jourSel).map((t) =>
-    `<div class="ligne"><span>${esc(t.nom)}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
+    `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
   return `<h1>Planning de la semaine</h1>
     <p class="sous">Chaque tâche apparaît toute seule le jour J sur la tablette, dans la partie « Au calme ».</p>
     <div class="deux-col"><div class="liste-jours">${jours}</div>
       <div><h2>${nomJour[0].toUpperCase() + nomJour.slice(1)}</h2>
         ${lignes || `<p class="sous">Aucune tâche ce jour-là.</p>`}
+        <div class="choix-pole">${poles().map((p) => `<button type="button" data-pole="${esc(p)}" style="--cat:${esc(couleur(p))}" class="${p === poleChoisi() ? "active" : ""}">${esc(p)}</button>`).join("")}</div>
         <form class="ajout" data-form="planning"><input id="nouvelle" placeholder="Nouvelle tâche pour ce jour…" value="${esc(st.brouillon)}" autocomplete="off"><button class="plein">Ajouter</button></form>
       </div></div>`;
 }
@@ -207,6 +211,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.type === "submit" && b.closest("form")) return;
   if (b.dataset.onglet) { st.onglet = b.dataset.onglet; st.info = ""; st.brouillon = ""; dessiner(); }
+  else if (b.dataset.pole) { st.pole = b.dataset.pole; dessiner(); }
   else if (b.dataset.jour) { st.jourSel = Number(b.dataset.jour); dessiner(); }
   else if (b.dataset.retirer) retirerTache(b.dataset.retirer);
   else if (b.dataset.quand) { st.quand = b.dataset.quand; dessiner(); }

@@ -110,19 +110,28 @@ function dessiner() {
     return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(nomSection(s))}</span><span>${ok ? "OK" : `${f}/${l.length}`}</span></button>`;
   }).join("");
 
-  const cartes = visibles(st.section)
-    .sort((a, b) => Number(b.reportee) - Number(a.reportee))
-    .map((t) => {
-      const fait = coches[t.cle];
-      const detail = fait ? `Fait par ${fait.par} · ${fait.heure}` : t.reportee ? "Reportée d’hier" : "À faire";
-      return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""}" style="--cat:${esc(couleurCat(c, t.cat))}">
+  const carte = (t) => {
+    const fait = coches[t.cle];
+    const detail = fait ? `Fait par ${fait.par} · ${fait.heure}` : t.reportee ? "Reportée d’hier" : "À faire";
+    return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""}" style="--cat:${esc(couleurCat(c, t.cat))}">
         <button class="tap" data-tache="${esc(t.cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
           <span class="rond">${fait ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ""}</span>
-          <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(t.cat ? `${t.cat} · ${detail}` : detail)}</small></span>
+          <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(detail)}</small></span>
         </button>
         ${t.reportee && !fait ? `<button class="ignorer" data-ignorer="${esc(t.cle)}">Ignorer</button>` : ""}
       </div>`;
-    }).join("");
+  };
+  // Une colonne par pôle (Cuisine, Salle…), dans l'ordre de la config, chacune avec son bandeau de couleur.
+  const taches_ = visibles(st.section).sort((a, b) => Number(b.reportee) - Number(a.reportee));
+  const poles = [...Object.keys(c.categories || {}), ""].filter((cat) => taches_.some((t) => (t.cat || "") === cat || (cat === "" && !(t.cat in (c.categories || {})))));
+  const colonnes = poles.map((cat) => {
+    const l = taches_.filter((t) => (cat ? t.cat === cat : !(t.cat in (c.categories || {}))));
+    const f = l.filter((t) => coches[t.cle]).length;
+    return `<div class="colonne" style="--cat:${esc(couleurCat(c, cat))}">
+      <div class="bandeau"><span>${esc(cat || "Autres")}</span><span>${f === l.length ? "Terminé" : `${f}/${l.length}`}</span></div>
+      ${l.map(carte).join("")}</div>`;
+  }).join("");
+  const cartes = colonnes ? `<div class="colonnes n${poles.length}">${colonnes}</div>` : "";
 
   const pct = prog.total ? Math.round((prog.faites / prog.total) * 100) : 0;
   const sy = texteSynchro();
@@ -148,7 +157,7 @@ function dessiner() {
       </nav>
       <section class="zone">
         <h2>${esc(nomSection(secOuverte))}</h2>
-        ${cartes ? `<div class="grille">${cartes}</div>` : `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`}
+        ${cartes || `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`}
       </section>
     </div>
   </div>

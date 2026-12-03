@@ -1,28 +1,76 @@
 {
   "jours": {
     "1": [
-      { "id": "l1", "nom": "Nettoyer la hotte", "cat": "Nettoyage" },
-      { "id": "l2", "nom": "Vider le bac à graisse", "cat": "Nettoyage" },
-      { "id": "l3", "nom": "Nettoyer derrière les frigos", "cat": "Nettoyage" }
+      {
+        "id": "l1",
+        "nom": "Nettoyer la hotte",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "l2",
+        "nom": "Vider le bac à graisse",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "l3",
+        "nom": "Nettoyer derrière les frigos",
+        "cat": "Cuisine"
+      }
     ],
     "2": [
-      { "id": "m1", "nom": "Détartrer la machine à café", "cat": "Nettoyage" },
-      { "id": "m2", "nom": "Laver les vitres", "cat": "Nettoyage" }
+      {
+        "id": "m1",
+        "nom": "Détartrer la machine à café",
+        "cat": "Salle"
+      },
+      {
+        "id": "m2",
+        "nom": "Laver les vitres",
+        "cat": "Salle"
+      }
     ],
     "3": [
-      { "id": "me1", "nom": "Nettoyer les joints des frigos", "cat": "Nettoyage" },
-      { "id": "me2", "nom": "Ranger la réserve", "cat": "Nettoyage" }
+      {
+        "id": "me1",
+        "nom": "Nettoyer les joints des frigos",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "me2",
+        "nom": "Ranger la réserve",
+        "cat": "Cuisine"
+      }
     ],
     "4": [
-      { "id": "j1", "nom": "Nettoyer derrière le frigo boissons", "cat": "Nettoyage" },
-      { "id": "j2", "nom": "Laver les bacs à sauce à fond", "cat": "Nettoyage" }
+      {
+        "id": "j1",
+        "nom": "Nettoyer derrière le frigo boissons",
+        "cat": "Salle"
+      },
+      {
+        "id": "j2",
+        "nom": "Laver les bacs à sauce à fond",
+        "cat": "Cuisine"
+      }
     ],
     "5": [
-      { "id": "v1", "nom": "Changer l’huile des friteuses", "cat": "Nettoyage" },
-      { "id": "v2", "nom": "Nettoyer les toilettes à fond", "cat": "Nettoyage" }
+      {
+        "id": "v1",
+        "nom": "Changer l’huile des friteuses",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "v2",
+        "nom": "Nettoyer les toilettes à fond",
+        "cat": "Salle"
+      }
     ],
     "6": [
-      { "id": "s1", "nom": "Laver les chaises", "cat": "Nettoyage" }
+      {
+        "id": "s1",
+        "nom": "Laver les chaises",
+        "cat": "Salle"
+      }
     ],
     "7": []
   }

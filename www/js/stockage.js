@@ -50,8 +50,12 @@ export function ecrire(chemin, data) {
 export function surChangement(f) { ecouteurs.add(f); }
 function prevenir() { for (const f of ecouteurs) f(synchro); }
 
-// Contenu par défaut (fichiers livrés avec l'appli) si rien n'existe encore. maj = 0 : tout ce qui vient du serveur le remplace.
-export function semer(chemin, data) { if (!lireBrut(chemin) && data) ecrireBrut(chemin, { data, maj: 0 }); }
+// Contenu par défaut (fichiers livrés avec l'appli). maj = 0 : tout ce qui vient du serveur ou du gérant le remplace.
+// Une nouvelle version de l'appli remplace l'ancien contenu par défaut, jamais ce que le gérant a modifié.
+export function semer(chemin, data) {
+  const local = lireBrut(chemin);
+  if (data && (!local || local.maj === 0)) ecrireBrut(chemin, { data, maj: 0 });
+}
 
 // --- Synchronisation ---
 export async function demarrer(r) {
