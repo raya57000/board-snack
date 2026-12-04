@@ -95,6 +95,11 @@ function vueBilan() {
   const pasFait = b.nonFaites.length
     ? b.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>${esc(nomSec(t.section))}${t.avant ? ` · avant ${esc(t.avant.replace(":", "h"))}` : ""}</span></div>`).join("")
     : `<p class="sous">Tout a été fait.</p>`;
+  const perimes = R.etiquettesEnCours(S.lister("etiquettes")).filter((x) => R.etatEtiquette(x, new Date()) === "perime");
+  const alertesHyg = [
+    ...b.actionsManquantes.map((r) => `<div class="recap rouge"><span>${esc(r.nom)} · ${esc(r.moment)} hors norme</span><span>aucune action notée</span></div>`),
+    ...(st.decalage === 0 ? perimes.map((x) => `<div class="recap rouge"><span>${esc(x.nom)} périmé</span><span>pas encore jeté</span></div>`) : []),
+  ].join("");
   const alertesTemp = [
     ...tp.horsNorme.map((r) => `<div class="recap rouge"><span>${esc(r.nom)} · ${esc(r.moment)} : <b>${esc(deg(r.valeur))}</b></span><span>${esc(r.par)} · ${esc(r.heure)}</span></div>`),
     ...tp.manquants.map((r) => `<div class="recap"><span>${esc(r.nom)} · ${esc(r.moment)}</span><span>pas relevé</span></div>`),
@@ -104,7 +109,7 @@ function vueBilan() {
     <div class="piste"><i style="width:${pct}%"></i></div>
     <div class="deux-col bilan-col">
       <div><h2>Pas fait</h2>${pasFait}${b.ignorees.length ? `<h2 class="espace">Ignorées</h2>${b.ignorees.map((t) => `<div class="recap ign"><span>${esc(t.nom)}</span><span>${esc(nomSec(t.section))}</span></div>`).join("")}` : ""}</div>
-      <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
+      <div>${alertesHyg ? `<h2>Hygiène : à régler</h2>${alertesHyg}<h2 class="espace">Températures</h2>` : "<h2>Températures</h2>"}${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
         <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
     </div>`;
 }
@@ -131,6 +136,18 @@ function ajouterCourse() {
   dessiner();
 }
 
+// --- Étiquettes : en cours + historique 14 jours (traçabilité) ---
+function vueHistoriqueEtiquettes() {
+  const maintenant = new Date();
+  const limite = maintenant.getTime() - 14 * 24 * 3600 * 1000;
+  const toutes = S.lister("etiquettes").filter((e) => !e.supprime && (!e.fin || e.fin.quand >= limite)).sort((a, b) => b.ouvert - a.ouvert);
+  const quand = (ms) => { const d = new Date(ms); return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+  const etat = (e) => { const x = R.etatEtiquette(e, maintenant); return x === "fini" ? (e.fin.motif === "jete" ? `Jeté le ${quand(e.fin.quand)} (${e.fin.par})` : `Fini le ${quand(e.fin.quand)} (${e.fin.par})`) : x === "perime" ? "PÉRIMÉ, pas encore jeté" : "En cours"; };
+  const lignes = toutes.map((e) => `<tr class="${R.etatEtiquette(e, maintenant) === "perime" ? "hors" : ""}"><td>${esc(e.nom)}</td><td>${esc(quand(e.ouvert))} · ${esc(e.par)}</td><td class="num">${esc(quand(e.limite))}</td><td>${esc(etat(e))}</td></tr>`).join("");
+  return `<h2 class="espace">Étiquettes (produits ouverts ou préparés)</h2><p class="sous">14 derniers jours.</p>
+    ${lignes ? `<table class="registre stack"><thead><tr><th>Produit</th><th>Ouvert</th><th>Date limite</th><th>Suivi</th></tr></thead><tbody>${lignes}</tbody></table>` : `<p class="sous">Aucune étiquette pour l’instant.</p>`}`;
+}
+
 // --- Registre des températures (à montrer en cas de contrôle) ---
 function vueTemperatures() {
   const c = config();
@@ -140,14 +157,15 @@ function vueTemperatures() {
   const blocs = jours.map((j) => {
     const lignes = releves.map((r) => {
       const v = j.releves[r.cle];
-      if (!v) return `<tr><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="manque">—</td><td></td></tr>`;
+      if (!v) return `<tr><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="manque">—</td><td></td><td></td></tr>`;
       const hors = R.horsNorme(v.valeur, r);
-      return `<tr class="${hors ? "hors" : ""}"><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="num">${esc(deg(v.valeur))}${hors ? " ⚠" : ""}</td><td>${esc(v.par)} · ${esc(v.heure)}</td></tr>`;
+      return `<tr class="${hors ? "hors" : ""}"><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="num">${esc(deg(v.valeur))}${hors ? " ⚠" : ""}</td><td>${esc(v.par)} · ${esc(v.heure)}</td><td>${esc(hors ? v.action || "aucune action notée" : "")}</td></tr>`;
     }).join("");
-    return `<h2 class="espace">${esc(dateLongue(j.id))}</h2><table class="registre stack"><thead><tr><th>Appareil</th><th>Moment</th><th>Température</th><th>Relevé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
+    return `<h2 class="espace">${esc(dateLongue(j.id))}</h2><table class="registre stack"><thead><tr><th>Appareil</th><th>Moment</th><th>Température</th><th>Relevé par</th><th>Action corrective</th></tr></thead><tbody>${lignes}</tbody></table>`;
   }).join("");
   const normes = [...new Map(releves.map((r) => [r.appareil, r])).values()].map((r) => `${r.nom} : ${r.min} à ${r.max} °C`.replace(/\./g, ",")).join(" · ");
-  return `<h1>Registre des températures</h1><p class="sous">Les 30 derniers jours relevés. Normes : ${esc(normes)}</p>${blocs || `<p class="sous">Aucun relevé pour l’instant.</p>`}`;
+  return `<h1>Hygiène</h1>${vueHistoriqueEtiquettes()}
+    <h2 class="espace">Registre des températures</h2><p class="sous">Les 30 derniers jours relevés. Normes : ${esc(normes)}</p>${blocs || `<p class="sous">Aucun relevé pour l’instant.</p>`}`;
 }
 
 function vuePlanning() {
@@ -226,7 +244,7 @@ function dessiner() {
     return;
   }
   const nbCourses = S.lister("manques").filter((m) => !m.achete && !m.supprime).length;
-  const onglets = [["bilan", "Bilan"], ["courses", `Courses${nbCourses ? ` (${nbCourses})` : ""}`], ["temperatures", "Températures"],
+  const onglets = [["bilan", "Bilan"], ["courses", `Courses${nbCourses ? ` (${nbCourses})` : ""}`], ["temperatures", "Hygiène"],
     ["planning", "Planning"], ["memos", "Mémos"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
   const vues = { bilan: vueBilan, courses: vueCourses, temperatures: vueTemperatures, planning: vuePlanning, memos: vueMemos, reglages: vueReglages };
   racine.innerHTML = `<div class="gerant">

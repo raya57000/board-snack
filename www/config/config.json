@@ -62,6 +62,12 @@
       "taches": []
     },
     {
+      "id": "etiquettes",
+      "nom": "Étiquettes",
+      "type": "etiquettes",
+      "taches": []
+    },
+    {
       "id": "prepa",
       "nom": "Prép",
       "taches": [
@@ -171,23 +177,23 @@
   "releves": [
     {
       "id": "frigo-cuisine",
-      "nom": "Frigo cuisine",
+      "nom": "Frigo cuisine (crudités, sauces)",
       "cat": "Cuisine",
       "min": 0,
       "max": 4
     },
     {
       "id": "frigo-viande",
-      "nom": "Frigo viande",
+      "nom": "Frigo viande hachée",
       "cat": "Cuisine",
       "min": 0,
-      "max": 3
+      "max": 2
     },
     {
       "id": "congelateur",
       "nom": "Congélateur",
       "cat": "Cuisine",
-      "min": -25,
+      "min": -30,
       "max": -18
     },
     {
@@ -196,6 +202,62 @@
       "cat": "Salle",
       "min": 0,
       "max": 8
+    }
+  ],
+  "actionsCorrectives": [
+    "Thermostat réglé, je recontrôle dans 1 h",
+    "Produits déplacés dans un autre frigo",
+    "Produits jetés",
+    "Gérant prévenu"
+  ],
+  "produitsOuverts": [
+    {
+      "id": "salade",
+      "nom": "Salade coupée",
+      "cat": "Cuisine",
+      "duree": 48
+    },
+    {
+      "id": "tomates",
+      "nom": "Tomates coupées",
+      "cat": "Cuisine",
+      "duree": 48
+    },
+    {
+      "id": "oignons",
+      "nom": "Oignons émincés",
+      "cat": "Cuisine",
+      "duree": 48
+    },
+    {
+      "id": "sauce-blanche",
+      "nom": "Sauce blanche maison",
+      "cat": "Cuisine",
+      "duree": 72
+    },
+    {
+      "id": "sauce-pot",
+      "nom": "Sauce en pot ouverte",
+      "cat": "Cuisine",
+      "duree": 72
+    },
+    {
+      "id": "fromage",
+      "nom": "Fromage râpé ouvert",
+      "cat": "Cuisine",
+      "duree": 72
+    },
+    {
+      "id": "viande-cuite",
+      "nom": "Viande cuite",
+      "cat": "Cuisine",
+      "duree": 72
+    },
+    {
+      "id": "citron",
+      "nom": "Citrons coupés (boissons)",
+      "cat": "Salle",
+      "duree": 24
     }
   ]
 }
