@@ -171,23 +171,23 @@
   "releves": [
     {
       "id": "frigo-cuisine",
-      "nom": "Frigo cuisine (crudités, sauces)",
+      "nom": "Frigo cuisine",
       "cat": "Cuisine",
       "min": 0,
       "max": 4
     },
     {
       "id": "frigo-viande",
-      "nom": "Frigo viande hachée",
+      "nom": "Frigo viande",
       "cat": "Cuisine",
       "min": 0,
-      "max": 2
+      "max": 3
     },
     {
       "id": "congelateur",
       "nom": "Congélateur",
       "cat": "Cuisine",
-      "min": -30,
+      "min": -25,
       "max": -18
     },
     {
@@ -197,11 +197,5 @@
       "min": 0,
       "max": 8
     }
-  ],
-  "actionsCorrectives": [
-    "Thermostat réglé, je recontrôle dans 1 h",
-    "Produits déplacés dans un autre frigo",
-    "Produits jetés",
-    "Gérant prévenu"
   ]
 }

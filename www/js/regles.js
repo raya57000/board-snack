@@ -232,7 +232,6 @@ export function bilan(config, planning, cle, etat) {
   for (const c of Object.values(coches)) if (c.par) parPersonne[c.par] = (parPersonne[c.par] || 0) + 1;
   for (const r of Object.values(saisis)) if (r.par) parPersonne[r.par] = (parPersonne[r.par] || 0) + 1;
   return {
-    actionsManquantes: releves.filter((r) => saisis[r.cle] && horsNorme(saisis[r.cle].valeur, r) && !saisis[r.cle].action),
     prog: progression(taches, e, releves),
     nonFaites: taches.filter((t) => !t.rappel && !ign[t.cle] && !coches[t.cle]),
     ignorees: taches.filter((t) => ign[t.cle]),
@@ -243,11 +242,4 @@ export function bilan(config, planning, cle, etat) {
       saisis: releves.filter((r) => saisis[r.cle]).map((r) => ({ ...r, ...saisis[r.cle] })),
     },
   };
-}
-
-// Action corrective notée quand une température est hors norme (obligatoire dans le plan de maîtrise sanitaire).
-export function ajouterAction(etat, cleReleve, action) {
-  const r = (etat.releves || {})[cleReleve];
-  if (!r) return etat;
-  return { ...etat, releves: { ...etat.releves, [cleReleve]: { ...r, action } } };
 }

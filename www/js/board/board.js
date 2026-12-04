@@ -117,8 +117,7 @@ function toucheTemperature(t) {
   else if (t === "valider") {
     const v = R.lireTemperature(f.saisie);
     if (v === null) { f.erreur = "Température pas valable"; dessiner(); return; }
-    const r = R.relevesDuJour(config()).find((x) => x.cle === f.cle) || {};
-    st.fenetre = R.horsNorme(v, r) ? { type: "action", cle: f.cle, valeur: v } : null;
+    st.fenetre = null;
     changerEtat(R.saisirReleve(st.etat, f.cle, v, st.etat.equipe, heureCourte()));
     return;
   } else if (f.saisie.replace(/[-,]/g, "").length < 3) f.saisie += t;
@@ -294,7 +293,7 @@ function vueReleves(c, releves, saisis, horaire) {
       const hors = s && R.horsNorme(s.valeur, r);
       const hr = horaire(r, s);
       const cls = s ? (hors ? "hors" : "bon") : hr;
-      const bas = s ? (hors ? (s.action ? `Hors norme · ${s.action}` : "Hors norme : préviens le gérant") : `${s.par} · ${s.heure}`)
+      const bas = s ? (hors ? "Hors norme : préviens le gérant" : `${s.par} · ${s.heure}`)
         : hr === "retard" ? `En retard · avant ${h(r.avant)}` : r.avant ? `Avant ${h(r.avant)}` : "À relever";
       return `<button class="case-temp ${cls}" data-temp="${esc(r.cle)}"><span class="moment">${esc(m)}</span><strong>${s ? esc(degres(s.valeur)) : "—"}</strong><small>${esc(bas)}</small></button>`;
     }).join("");
@@ -332,12 +331,6 @@ function fenetre(c) {
       <p class="info">${esc(f.erreur)}</p>
       <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-manque>Ajouter à la liste</button></div></div></div>`;
   }
-  if (f.type === "action") {
-    const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
-    return `<div class="voile"><div class="fenetre mot"><h3>⚠ ${esc(r.nom || "")} : ${esc(degres(f.valeur))}</h3>
-      <p class="sous">C’est hors norme (normal : ${esc(`${r.min} à ${r.max} °C`.replace(/\./g, ","))}). Qu’as-tu fait ?</p>
-      <div class="choix-action">${(c.actionsCorrectives || []).map((a) => `<button data-action-corr="${esc(a)}">${esc(a)}</button>`).join("")}</div></div></div>`;
-  }
   if (f.type === "temp") {
     const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
     const v = R.lireTemperature(f.saisie);
@@ -371,7 +364,6 @@ document.addEventListener("click", (e) => {
   else if (d.tache) taper(d.tache);
   else if (d.ignorer) changerEtat(R.ignorer(st.etat, d.ignorer));
   else if (d.temp) ouvrirTemperature(d.temp);
-  else if (d.actionCorr) { const f = st.fenetre; st.fenetre = null; changerEtat(R.ajouterAction(st.etat, f.cle, d.actionCorr)); }
   else if (d.toucheTemp) toucheTemperature(d.toucheTemp);
   else if (b.hasAttribute("data-prenom")) { st.apresPrenom = null; st.fenetre = { type: "prenom" }; dessiner(); }
   else if (d.choix) choisirPrenom(d.choix);

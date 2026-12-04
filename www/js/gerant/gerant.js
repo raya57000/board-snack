@@ -95,7 +95,6 @@ function vueBilan() {
   const pasFait = b.nonFaites.length
     ? b.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>${esc(nomSec(t.section))}${t.avant ? ` · avant ${esc(t.avant.replace(":", "h"))}` : ""}</span></div>`).join("")
     : `<p class="sous">Tout a été fait.</p>`;
-  const alertesHyg = b.actionsManquantes.map((r) => `<div class="recap rouge"><span>${esc(r.nom)} · ${esc(r.moment)} hors norme</span><span>aucune action notée</span></div>`).join("");
   const alertesTemp = [
     ...tp.horsNorme.map((r) => `<div class="recap rouge"><span>${esc(r.nom)} · ${esc(r.moment)} : <b>${esc(deg(r.valeur))}</b></span><span>${esc(r.par)} · ${esc(r.heure)}</span></div>`),
     ...tp.manquants.map((r) => `<div class="recap"><span>${esc(r.nom)} · ${esc(r.moment)}</span><span>pas relevé</span></div>`),
@@ -105,7 +104,7 @@ function vueBilan() {
     <div class="piste"><i style="width:${pct}%"></i></div>
     <div class="deux-col bilan-col">
       <div><h2>Pas fait</h2>${pasFait}${b.ignorees.length ? `<h2 class="espace">Ignorées</h2>${b.ignorees.map((t) => `<div class="recap ign"><span>${esc(t.nom)}</span><span>${esc(nomSec(t.section))}</span></div>`).join("")}` : ""}</div>
-      <div>${alertesHyg ? `<h2>À régler</h2>${alertesHyg}<h2 class="espace">Températures</h2>` : "<h2>Températures</h2>"}${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
+      <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
         <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
     </div>`;
 }
@@ -141,11 +140,11 @@ function vueTemperatures() {
   const blocs = jours.map((j) => {
     const lignes = releves.map((r) => {
       const v = j.releves[r.cle];
-      if (!v) return `<tr><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="manque">—</td><td></td><td></td></tr>`;
+      if (!v) return `<tr><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="manque">—</td><td></td></tr>`;
       const hors = R.horsNorme(v.valeur, r);
-      return `<tr class="${hors ? "hors" : ""}"><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="num">${esc(deg(v.valeur))}${hors ? " ⚠" : ""}</td><td>${esc(v.par)} · ${esc(v.heure)}</td><td>${esc(hors ? v.action || "aucune action notée" : "")}</td></tr>`;
+      return `<tr class="${hors ? "hors" : ""}"><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="num">${esc(deg(v.valeur))}${hors ? " ⚠" : ""}</td><td>${esc(v.par)} · ${esc(v.heure)}</td></tr>`;
     }).join("");
-    return `<h2 class="espace">${esc(dateLongue(j.id))}</h2><table class="registre stack"><thead><tr><th>Appareil</th><th>Moment</th><th>Température</th><th>Relevé par</th><th>Action corrective</th></tr></thead><tbody>${lignes}</tbody></table>`;
+    return `<h2 class="espace">${esc(dateLongue(j.id))}</h2><table class="registre stack"><thead><tr><th>Appareil</th><th>Moment</th><th>Température</th><th>Relevé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
   }).join("");
   const normes = [...new Map(releves.map((r) => [r.appareil, r])).values()].map((r) => `${r.nom} : ${r.min} à ${r.max} °C`.replace(/\./g, ",")).join(" · ");
   return `<h1>Registre des températures</h1><p class="sous">Les 30 derniers jours relevés. Normes : ${esc(normes)}</p>${blocs || `<p class="sous">Aucun relevé pour l’instant.</p>`}`;

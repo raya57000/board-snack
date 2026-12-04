@@ -268,8 +268,3 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
   table { font-size: 14px; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--bord); }
   .stack td { display: flow-root; border: 0; padding: 2px 12px; padding-inline-start: 8em; } .stack td::before { content: attr(data-l); float: left; width: 7.5em; margin-inline-start: -7.6em; color: var(--brun-doux); font-size: 13px; }
 }
-
-/* Action corrective */
-.choix-action { display: grid; gap: 10px; }
-.choix-action button { min-height: 60px; padding: 0 18px; border-radius: 14px; border: 2px solid var(--bord); background: var(--carte); font-weight: 800; font-size: 18px; text-align: left; }
-

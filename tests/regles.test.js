@@ -151,12 +151,3 @@ test("il manque : produit vide refusé, sinon noté non acheté", () => {
   assert.deepEqual(R.nouveauManque(" Sauce samouraï ", "Inès", "2026-12-04", 9),
     { produit: "Sauce samouraï", par: "Inès", date: "2026-12-04", cree: 9, achete: false });
 });
-
-test("action corrective : notée sur un relevé hors norme, signalée si manquante", () => {
-  const cfg = { sections: [{ id: "t", type: "releves", moments: ["Matin"] }], releves: [{ id: "f", nom: "Frigo", min: 0, max: 4 }] };
-  let e = R.saisirReleve({}, "f.Matin", 7, "Sarah", "10:00");
-  assert.equal(R.bilan(cfg, null, "2026-12-04", e).actionsManquantes.length, 1);
-  e = R.ajouterAction(e, "f.Matin", "Produits jetés");
-  assert.equal(e.releves["f.Matin"].action, "Produits jetés");
-  assert.equal(R.bilan(cfg, null, "2026-12-04", e).actionsManquantes.length, 0);
-});
