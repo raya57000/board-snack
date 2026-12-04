@@ -251,31 +251,3 @@ export function ajouterAction(etat, cleReleve, action) {
   if (!r) return etat;
   return { ...etat, releves: { ...etat.releves, [cleReleve]: { ...r, action } } };
 }
-
-// --- Étiquettes : produits ouverts ou préparés, avec leur date limite après ouverture ---
-
-// duree du produit en heures (ex. 72 = 3 jours). Dates en millisecondes.
-export function nouvelleEtiquette(produit, par, maintenant) {
-  const ouvert = maintenant.getTime();
-  return { produit: produit.id, nom: produit.nom, cat: produit.cat || "", par: par || "", ouvert,
-    limite: ouvert + (Number(produit.duree) || 24) * 3600 * 1000, fin: null };
-}
-
-// "ok", "bientot" (moins de 6 h ou dernier quart du délai), "perime" (date dépassée), "fini" (terminé ou jeté)
-export function etatEtiquette(e, maintenant) {
-  if (e.fin) return "fini";
-  const t = maintenant.getTime();
-  if (t >= e.limite) return "perime";
-  const reste = e.limite - t;
-  if (reste <= 6 * 3600 * 1000 || reste <= (e.limite - e.ouvert) / 4) return "bientot";
-  return "ok";
-}
-
-export function terminerEtiquette(e, motif, par, maintenant) {
-  return { ...e, fin: { motif, par: par || "", quand: maintenant.getTime() } };
-}
-
-// Étiquettes encore en cours, la plus urgente d'abord.
-export function etiquettesEnCours(liste) {
-  return (liste || []).filter((e) => !e.fin && !e.supprime).sort((a, b) => a.limite - b.limite);
-}

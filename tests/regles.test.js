@@ -152,19 +152,6 @@ test("il manque : produit vide refusé, sinon noté non acheté", () => {
     { produit: "Sauce samouraï", par: "Inès", date: "2026-12-04", cree: 9, achete: false });
 });
 
-test("étiquettes : date limite, bientôt, périmé, terminé", () => {
-  const ouverture = new Date(2026, 11, 4, 10, 0);
-  const e = R.nouvelleEtiquette({ id: "sb", nom: "Sauce blanche", cat: "Cuisine", duree: 72 }, "Sarah", ouverture);
-  assert.equal(new Date(e.limite).getDate(), 7);
-  assert.equal(R.etatEtiquette(e, new Date(2026, 11, 5, 10, 0)), "ok");
-  assert.equal(R.etatEtiquette(e, new Date(2026, 11, 6, 17, 0)), "bientot"); // dernier quart
-  assert.equal(R.etatEtiquette(e, new Date(2026, 11, 7, 10, 0)), "perime");
-  const f = R.terminerEtiquette(e, "jete", "Karim", new Date(2026, 11, 7, 11, 0));
-  assert.equal(R.etatEtiquette(f, new Date(2026, 11, 8)), "fini");
-  const e2 = R.nouvelleEtiquette({ id: "s", nom: "Salade", duree: 24 }, "S", new Date(2026, 11, 4, 9, 0));
-  assert.deepEqual(R.etiquettesEnCours([e, f, e2]).map((x) => x.nom), ["Salade", "Sauce blanche"]);
-});
-
 test("action corrective : notée sur un relevé hors norme, signalée si manquante", () => {
   const cfg = { sections: [{ id: "t", type: "releves", moments: ["Matin"] }], releves: [{ id: "f", nom: "Frigo", min: 0, max: 4 }] };
   let e = R.saisirReleve({}, "f.Matin", 7, "Sarah", "10:00");

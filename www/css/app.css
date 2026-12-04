@@ -273,25 +273,3 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .choix-action { display: grid; gap: 10px; }
 .choix-action button { min-height: 60px; padding: 0 18px; border-radius: 14px; border: 2px solid var(--bord); background: var(--carte); font-weight: 800; font-size: 18px; text-align: left; }
 
-/* Étiquettes */
-.produits { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.produit { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 70px; padding: 8px 14px 8px 20px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); border-left: 8px solid var(--cat); text-align: left; }
-.produit strong { font-size: 17px; font-weight: 800; line-height: 1.2; }
-.produit small { font-size: 13px; color: var(--brun-doux); font-weight: 700; }
-.titre-encours { margin: 22px 0 10px; font-size: 20px; }
-.etiq-liste { display: grid; gap: 10px; }
-.etiq-carte { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 10px 14px 10px 20px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); border-left: 8px solid var(--cat); }
-.etiq-txt strong { display: block; font-size: 19px; font-weight: 800; }
-.etiq-txt small, .etiq-limite small { display: block; font-size: 13px; color: var(--brun-doux); font-weight: 700; }
-.etiq-limite b { font-size: 18px; white-space: nowrap; }
-.etiq-btn { display: flex; gap: 8px; }
-.etiq-btn button { min-height: 50px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--bord); background: var(--carte); font-weight: 800; }
-.etiq-btn .jeter { border-color: #e0786b; color: #b3261e; }
-.etiq-carte.bientot { border-color: #f0a35e; background: #fff1e3; }
-.etiq-carte.bientot .etiq-limite small { color: #b4531a; }
-.etiq-carte.perime { border-color: #e0786b; background: #fde4e1; }
-.etiq-carte.perime .etiq-limite small { color: #b3261e; font-size: 15px; }
-.etiq-carte.perime .jeter { background: #b3261e; color: #fff; border-color: #b3261e; }
-.etiquette-papier { margin: 8px 0 18px; padding: 18px 22px; border: 3px dashed var(--brun); border-radius: 12px; background: #fff; font-size: 20px; }
-.etiquette-papier strong { font-size: 26px; }
-.etiquette-papier p { margin: 6px 0 0; }

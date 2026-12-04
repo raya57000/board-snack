@@ -125,30 +125,6 @@ function toucheTemperature(t) {
   dessiner();
 }
 
-// --- Étiquettes : un produit est ouvert ou préparé -> on note l'heure et sa date limite ---
-const etiquettes = () => S.lister("etiquettes");
-function ouvrirProduit(idProduit) {
-  const p = (config().produitsOuverts || []).find((x) => x.id === idProduit);
-  if (!p) return;
-  avecPrenom((par) => {
-    const e = R.nouvelleEtiquette(p, par, new Date());
-    S.ecrire(`etiquettes/${idUnique()}`, e);
-    st.fenetre = { type: "etiquette", e };
-    dessiner();
-  });
-}
-function terminer(id, motif) {
-  const e = S.lire(`etiquettes/${id}`);
-  if (!e) return;
-  S.ecrire(`etiquettes/${id}`, R.terminerEtiquette(e, motif, st.etat.equipe, new Date()));
-  fermer(motif === "jete" ? `« ${e.nom} » noté comme jeté.` : `« ${e.nom} » noté comme fini.`);
-}
-const jourHeure = (ms) => {
-  const d = new Date(ms);
-  return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "") + " à " + heureCourte(d);
-};
-const dateEtiquette = (ms) => { const d = new Date(ms); return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " " + heureCourte(d).replace(":", "h"); };
-
 function ouvrirMot() { st.fenetre = { type: "mot", auteur: st.etat.equipe || "", pour: "soir", texte: "", erreur: "" }; dessiner(); focus("#mot"); }
 function publierMot() {
   const f = st.fenetre;
@@ -213,14 +189,6 @@ function dessiner() {
 
   const boutonsSections = sections.map((s) => {
     let ok, droite, alerte = false;
-    if (s.type === "etiquettes") {
-      const enCours = R.etiquettesEnCours(etiquettes());
-      const perimes = enCours.filter((e) => R.etatEtiquette(e, maintenant) === "perime").length;
-      ok = false; alerte = perimes > 0;
-      droite = perimes ? `${perimes} à jeter` : `${enCours.length} en cours`;
-      const cls = s.id === st.section ? "active" : alerte ? "alerte" : "";
-      return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(s.nom || "")}</span><span>${alerte ? "⚠ " : ""}${droite}</span></button>`;
-    }
     if (s.type === "releves") {
       const f = releves.filter((r) => saisis[r.cle]).length;
       ok = releves.length > 0 && f === releves.length;
@@ -242,9 +210,6 @@ function dessiner() {
   if (sec.type === "releves") {
     contenu = vueReleves(c, releves, saisis, horaire);
     sousTitre = "Touchez une case pour noter la température";
-  } else if (sec.type === "etiquettes") {
-    contenu = vueEtiquettes(c, maintenant);
-    sousTitre = "Touchez un produit dès que vous l’ouvrez ou le préparez";
   } else {
     contenu = vueTaches(c, sec, visibles(sec.id), coches, horaire);
     if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
@@ -339,25 +304,6 @@ function vueReleves(c, releves, saisis, horaire) {
   return `<div class="releves">${lignes}</div>`;
 }
 
-// Étiquettes : boutons des produits en haut, produits en cours en dessous (le plus urgent d'abord).
-function vueEtiquettes(c, maintenant) {
-  const produits = (c.produitsOuverts || []).map((p) =>
-    `<button class="produit" data-produit="${esc(p.id)}" style="--cat:${esc(couleurCat(c, p.cat))}"><strong>${esc(p.nom)}</strong><small>${esc(dureeTexte(p.duree))}</small></button>`).join("");
-  const enCours = R.etiquettesEnCours(etiquettes()).map((e) => {
-    const etat = R.etatEtiquette(e, maintenant);
-    const titre = etat === "perime" ? "Périmé : à jeter" : etat === "bientot" ? "Bientôt périmé" : "À consommer avant";
-    return `<div class="etiq-carte ${etat}" style="--cat:${esc(couleurCat(c, e.cat))}">
-      <div class="etiq-txt"><strong>${esc(e.nom)}</strong><small>Ouvert ${esc(jourHeure(e.ouvert))} · ${esc(e.par)}</small></div>
-      <div class="etiq-limite"><small>${titre}</small><b>${esc(jourHeure(e.limite))}</b></div>
-      <div class="etiq-btn"><button data-fini="${esc(e.id)}">Fini</button><button class="jeter" data-jete="${esc(e.id)}">Jeté</button></div>
-    </div>`;
-  }).join("");
-  return `<div class="produits">${produits}</div>
-    <h3 class="titre-encours">En cours${enCours ? "" : " : rien pour l’instant"}</h3>
-    <div class="etiq-liste">${enCours}</div>`;
-}
-const dureeTexte = (heures) => { const h = Number(heures) || 24; return h % 24 === 0 ? `${h / 24} jour${h > 24 ? "s" : ""}` : `${h} h`; };
-
 function fenetre(c) {
   const f = st.fenetre;
   if (!f) return "";
@@ -391,13 +337,6 @@ function fenetre(c) {
     return `<div class="voile"><div class="fenetre mot"><h3>⚠ ${esc(r.nom || "")} : ${esc(degres(f.valeur))}</h3>
       <p class="sous">C’est hors norme (normal : ${esc(`${r.min} à ${r.max} °C`.replace(/\./g, ","))}). Qu’as-tu fait ?</p>
       <div class="choix-action">${(c.actionsCorrectives || []).map((a) => `<button data-action-corr="${esc(a)}">${esc(a)}</button>`).join("")}</div></div></div>`;
-  }
-  if (f.type === "etiquette") {
-    const e = f.e;
-    return `<div class="voile"><div class="fenetre mot"><h3>À écrire sur l’étiquette</h3>
-      <div class="etiquette-papier"><strong>${esc(e.nom)}</strong>
-        <p>Ouvert le <b>${esc(dateEtiquette(e.ouvert))}</b></p><p>À consommer avant le <b>${esc(dateEtiquette(e.limite))}</b></p><p>Par ${esc(e.par)}</p></div>
-      <div class="actions"><button class="plein" data-fermer>C’est noté</button></div></div></div>`;
   }
   if (f.type === "temp") {
     const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
@@ -433,9 +372,6 @@ document.addEventListener("click", (e) => {
   else if (d.ignorer) changerEtat(R.ignorer(st.etat, d.ignorer));
   else if (d.temp) ouvrirTemperature(d.temp);
   else if (d.actionCorr) { const f = st.fenetre; st.fenetre = null; changerEtat(R.ajouterAction(st.etat, f.cle, d.actionCorr)); }
-  else if (d.produit) ouvrirProduit(d.produit);
-  else if (d.fini) terminer(d.fini, "fini");
-  else if (d.jete) terminer(d.jete, "jete");
   else if (d.toucheTemp) toucheTemperature(d.toucheTemp);
   else if (b.hasAttribute("data-prenom")) { st.apresPrenom = null; st.fenetre = { type: "prenom" }; dessiner(); }
   else if (d.choix) choisirPrenom(d.choix);
