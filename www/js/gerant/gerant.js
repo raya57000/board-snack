@@ -1,13 +1,14 @@
 // Écrans du gérant. Deux usages :
-//   - "telephone" : page web, de n'importe où, après connexion -> Aujourd'hui, Planning, Mémos, Compte
-//   - "tablette"  : mode gérant protégé par un code       -> Planning, Mémos, Réglages
-// Le gérant ne touche jamais aux coches : il écrit seulement planning et mémos.
+//   - "telephone" : page web, de n'importe où, après connexion
+//   - "tablette"  : mode gérant protégé par un code
+// Onglets : Bilan, Courses, Températures, Planning, Mémos, Réglages/Compte.
+// Le gérant ne touche jamais aux coches : il écrit planning, mémos et liste de courses.
 import * as R from "../regles.js";
 import * as S from "../stockage.js";
 import * as Serveur from "../serveur.js";
 import { esc, dateCourte, dateLongue, idUnique } from "../outils.js";
 
-const st = { pole: null, onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
+const st = { pole: null, avant: "", produit: "", onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
 let racine, mode, retour;
 let actif = false;
 
@@ -20,7 +21,7 @@ export function demarrerGerant(el, options) {
   mode = options.mode;
   retour = options.retour;
   actif = true;
-  st.onglet = mode === "telephone" ? "jour" : "planning";
+  st.onglet = "bilan";
   st.jourSel = R.jourSemaine(cleAujourdhui());
   st.info = ""; st.decalage = 0;
   dessiner();
@@ -35,8 +36,10 @@ function ajouterTache(nom) {
   nom = nom.trim();
   if (!nom) return;
   const jours = { ...(planning().jours || {}) };
-  jours[st.jourSel] = [...tachesPlanning(st.jourSel), { id: idUnique(), nom, cat: poleChoisi() }];
-  st.brouillon = "";
+  const t = { id: idUnique(), nom, cat: poleChoisi() };
+  if (/^\d{2}:\d{2}$/.test(st.avant)) t.avant = st.avant;
+  jours[st.jourSel] = [...tachesPlanning(st.jourSel), t];
+  st.brouillon = ""; st.avant = "";
   sauverPlanning(jours);
 }
 const poles = () => Object.keys((config() || {}).categories || {});
@@ -66,30 +69,85 @@ function publierMemo() {
 function supprimerMemo(id) { S.ecrire(`memos/${id}`, { ...S.lire(`memos/${id}`), supprime: true }); dessiner(); }
 
 // --- Vues ---
-function vueJour() {
+// --- Bilan d'une journée ---
+function navJour(cle) {
+  return `<div class="nav-jour"><button class="petit" data-decal="-1">← Veille</button><strong>${esc(st.decalage === 0 ? "Aujourd’hui" : dateLongue(cle))}</strong><button class="petit" data-decal="1" ${st.decalage >= 0 ? "disabled" : ""}>Suivant →</button></div>`;
+}
+const couleur_ = (cat) => (((config() || {}).categories || {})[cat]) || "#69717b";
+const pastille = (cat) => `<span class="pastille" style="--cat:${esc(couleur_(cat))}">${esc(cat || "")}</span>`;
+const deg = (v) => `${String(v).replace(".", ",")} °C`;
+
+function vueBilan() {
   const cle = R.decalerCle(cleAujourdhui(), st.decalage);
   const c = config();
   const etat = S.lire(`jours/${cle}`);
-  const nav = `<div class="nav-jour"><button class="petit" data-decal="-1">← Veille</button><strong>${esc(st.decalage === 0 ? "Aujourd’hui" : dateLongue(cle))}</strong><button class="petit" data-decal="1" ${st.decalage >= 0 ? "disabled" : ""}>Suivant →</button></div>`;
-  if (!c || !etat) return `${nav}<p class="sous">La tablette n’a encore rien envoyé pour ce jour-là.</p>`;
-  const taches = R.tachesDuJour(c, planning(), cle, etat);
-  const prog = R.progression(taches, etat);
-  const coches = etat.coches || {};
-  const ign = etat.ignorees || {};
-  const blocs = (c.sections || []).filter((s) => !s.rappel).map((s) => {
-    const l = taches.filter((t) => t.section === s.id);
-    if (!l.length) return "";
-    const f = l.filter((t) => coches[t.cle]).length;
-    return `<div class="recap-section"><h3><span>${esc(s.nom)}</span><span>${f}/${l.filter((t) => !ign[t.cle]).length}</span></h3>
-      ${l.map((t) => {
-        const fait = coches[t.cle];
-        const e = ign[t.cle] ? "ignorée" : fait ? `${fait.par} · ${fait.heure}` : t.reportee ? "reportée, à faire" : "à faire";
-        return `<div class="recap ${fait ? "faite" : ""} ${ign[t.cle] ? "ign" : ""}" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}</span><span>${esc(e)}</span></div>`;
-      }).join("")}</div>`;
+  if (!c || !etat) return `${navJour(cle)}<p class="sous">La tablette n’a encore rien envoyé pour ce jour-là.</p>`;
+  const b = R.bilan(c, planning(), cle, etat);
+  const pct = b.prog.total ? Math.round((b.prog.faites / b.prog.total) * 100) : 0;
+  const nomSec = (id) => ((c.sections || []).find((x) => x.id === id) || {}).nom || "";
+  const tp = b.temperatures;
+  const maj = S.synchro.derniere && mode === "telephone" ? `Mis à jour à ${S.synchro.derniere.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
+  const tuiles = `<div class="tuiles">
+    <div class="tuile"><b>${pct} %</b><span>${b.prog.faites} / ${b.prog.total} faites</span></div>
+    <div class="tuile ${b.nonFaites.length ? "orange" : "vert"}"><b>${b.nonFaites.length}</b><span>pas faite${b.nonFaites.length > 1 ? "s" : ""}</span></div>
+    <div class="tuile ${tp.horsNorme.length ? "rouge" : tp.manquants.length ? "orange" : "vert"}"><b>${tp.horsNorme.length ? tp.horsNorme.length + " ⚠" : tp.saisis.length + "/" + (tp.saisis.length + tp.manquants.length)}</b><span>${tp.horsNorme.length ? "température(s) hors norme" : "températures relevées"}</span></div>
+  </div>`;
+  const pasFait = b.nonFaites.length
+    ? b.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>${esc(nomSec(t.section))}${t.avant ? ` · avant ${esc(t.avant.replace(":", "h"))}` : ""}</span></div>`).join("")
+    : `<p class="sous">Tout a été fait.</p>`;
+  const alertesTemp = [
+    ...tp.horsNorme.map((r) => `<div class="recap rouge"><span>${esc(r.nom)} · ${esc(r.moment)} : <b>${esc(deg(r.valeur))}</b></span><span>${esc(r.par)} · ${esc(r.heure)}</span></div>`),
+    ...tp.manquants.map((r) => `<div class="recap"><span>${esc(r.nom)} · ${esc(r.moment)}</span><span>pas relevé</span></div>`),
+  ].join("");
+  const qui = Object.entries(b.parPersonne).sort((x, y) => y[1] - x[1]).map(([p, n]) => `<span class="puce-qui">${esc(p)} <b>${n}</b></span>`).join("") || `<p class="sous">Personne n’a encore coché.</p>`;
+  return `${navJour(cle)}${maj ? `<p class="sous">${esc(maj)}</p>` : ""}${tuiles}
+    <div class="piste"><i style="width:${pct}%"></i></div>
+    <div class="deux-col bilan-col">
+      <div><h2>Pas fait</h2>${pasFait}${b.ignorees.length ? `<h2 class="espace">Ignorées</h2>${b.ignorees.map((t) => `<div class="recap ign"><span>${esc(t.nom)}</span><span>${esc(nomSec(t.section))}</span></div>`).join("")}` : ""}</div>
+      <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
+        <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
+    </div>`;
+}
+
+// --- Liste de courses ("Il manque…") ---
+function vueCourses() {
+  const tous = S.lister("manques").filter((m) => !m.supprime);
+  const aAcheter = tous.filter((m) => !m.achete).sort((a, b) => b.cree - a.cree);
+  const limite = R.decalerCle(cleAujourdhui(), -7);
+  const achetes = tous.filter((m) => m.achete && m.date >= limite).sort((a, b) => (b.acheteLe || 0) - (a.acheteLe || 0));
+  const ligne = (m) => `<div class="ligne"><span>${esc(m.produit)}<br><small class="sous">${esc(m.par)} · ${esc(dateCourte(m.date))}</small></span><button class="petit vert" data-achete="${esc(m.id)}">Acheté ✓</button></div>`;
+  return `<h1>Liste de courses</h1>
+    <p class="sous">Ce que l’équipe a signalé avec le bouton « Il manque… » de la tablette.</p>
+    <form class="ajout" data-form="course" style="margin-bottom:18px"><input id="produit-g" placeholder="Ajouter toi-même un produit…" value="${esc(st.produit)}" autocomplete="off"><button class="plein">Ajouter</button></form>
+    ${aAcheter.map(ligne).join("") || `<p class="sous">Rien à acheter pour l’instant.</p>`}
+    ${achetes.length ? `<h2 class="espace">Achetés ces 7 derniers jours</h2>${achetes.map((m) => `<div class="recap faite"><span>${esc(m.produit)}</span><span>${esc(m.par)} · ${esc(dateCourte(m.date))}</span></div>`).join("")}` : ""}`;
+}
+function marquerAchete(id) { S.ecrire(`manques/${id}`, { ...S.lire(`manques/${id}`), achete: true, acheteLe: Date.now() }); dessiner(); }
+function ajouterCourse() {
+  const m = R.nouveauManque(st.produit, "Gérant", cleAujourdhui(), Date.now());
+  if (!m) return;
+  S.ecrire(`manques/${idUnique()}`, m);
+  st.produit = "";
+  dessiner();
+}
+
+// --- Registre des températures (à montrer en cas de contrôle) ---
+function vueTemperatures() {
+  const c = config();
+  const releves = R.relevesDuJour(c);
+  if (!releves.length) return `<h1>Températures</h1><p class="sous">Aucun appareil configuré.</p>`;
+  const jours = S.lister("jours").filter((j) => j.releves && Object.keys(j.releves).length).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 30);
+  const blocs = jours.map((j) => {
+    const lignes = releves.map((r) => {
+      const v = j.releves[r.cle];
+      if (!v) return `<tr><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="manque">—</td><td></td></tr>`;
+      const hors = R.horsNorme(v.valeur, r);
+      return `<tr class="${hors ? "hors" : ""}"><td>${esc(r.nom)}</td><td>${esc(r.moment)}</td><td class="num">${esc(deg(v.valeur))}${hors ? " ⚠" : ""}</td><td>${esc(v.par)} · ${esc(v.heure)}</td></tr>`;
+    }).join("");
+    return `<h2 class="espace">${esc(dateLongue(j.id))}</h2><table class="registre stack"><thead><tr><th>Appareil</th><th>Moment</th><th>Température</th><th>Relevé par</th></tr></thead><tbody>${lignes}</tbody></table>`;
   }).join("");
-  const maj = S.synchro.derniere ? `Mis à jour à ${S.synchro.derniere.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
-  return `${nav}<div class="resume"><b>${prog.faites} / ${prog.total}</b> tâches faites${etat.equipe ? ` · équipe : ${esc(etat.equipe)}` : ""}<small>${esc(maj)}</small></div>
-    <div class="piste"><i style="width:${prog.total ? Math.round((prog.faites / prog.total) * 100) : 0}%"></i></div>${blocs}`;
+  const normes = [...new Map(releves.map((r) => [r.appareil, r])).values()].map((r) => `${r.nom} : ${r.min} à ${r.max} °C`.replace(/\./g, ",")).join(" · ");
+  return `<h1>Registre des températures</h1><p class="sous">Les 30 derniers jours relevés. Normes : ${esc(normes)}</p>${blocs || `<p class="sous">Aucun relevé pour l’instant.</p>`}`;
 }
 
 function vuePlanning() {
@@ -100,14 +158,15 @@ function vuePlanning() {
   }).join("");
   const nomJour = R.NOMS_JOURS[st.jourSel];
   const lignes = tachesPlanning(st.jourSel).map((t) =>
-    `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
+    `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}${t.avant ? ` <small class="avant">avant ${esc(t.avant.replace(":", "h"))}</small>` : ""}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
   return `<h1>Planning de la semaine</h1>
     <p class="sous">Chaque tâche apparaît toute seule le jour J sur la tablette, dans la partie « Au calme ».</p>
     <div class="deux-col"><div class="liste-jours">${jours}</div>
       <div><h2>${nomJour[0].toUpperCase() + nomJour.slice(1)}</h2>
         ${lignes || `<p class="sous">Aucune tâche ce jour-là.</p>`}
         <div class="choix-pole">${poles().map((p) => `<button type="button" data-pole="${esc(p)}" style="--cat:${esc(couleur(p))}" class="${p === poleChoisi() ? "active" : ""}">${esc(p)}</button>`).join("")}</div>
-        <form class="ajout" data-form="planning"><input id="nouvelle" placeholder="Nouvelle tâche pour ce jour…" value="${esc(st.brouillon)}" autocomplete="off"><button class="plein">Ajouter</button></form>
+        <form class="ajout" data-form="planning"><input id="nouvelle" placeholder="Nouvelle tâche pour ce jour…" value="${esc(st.brouillon)}" autocomplete="off"><label class="champ-heure">Avant<input id="avant" type="time" value="${esc(st.avant)}"></label><button class="plein">Ajouter</button></form>
+        <p class="sous">L’heure est facultative : la tâche devient orange 30 min avant, puis rouge si elle n’est pas faite.</p>
       </div></div>`;
 }
 
@@ -166,15 +225,20 @@ function dessiner() {
       ${S.synchro.configure ? formulaireConnexion() : ""}<p class="info">${esc(st.info)}</p></div>`;
     return;
   }
-  const onglets = mode === "telephone"
-    ? [["jour", "Aujourd’hui"], ["planning", "Planning"], ["memos", "Mémos"], ["reglages", "Compte"]]
-    : [["planning", "Planning"], ["memos", "Mémos"], ["reglages", "Réglages"]];
-  const vues = { jour: vueJour, planning: vuePlanning, memos: vueMemos, reglages: vueReglages };
+  const nbCourses = S.lister("manques").filter((m) => !m.achete && !m.supprime).length;
+  const onglets = [["bilan", "Bilan"], ["courses", `Courses${nbCourses ? ` (${nbCourses})` : ""}`], ["temperatures", "Températures"],
+    ["planning", "Planning"], ["memos", "Mémos"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
+  const vues = { bilan: vueBilan, courses: vueCourses, temperatures: vueTemperatures, planning: vuePlanning, memos: vueMemos, reglages: vueReglages };
   racine.innerHTML = `<div class="gerant">
     <nav class="onglets">${mode === "tablette" ? `<button class="retour" data-retour>← Retour au board</button>` : ""}
       ${onglets.map(([id, nom]) => `<button data-onglet="${id}" class="${st.onglet === id ? "active" : ""}">${nom}</button>`).join("")}</nav>
     ${vues[st.onglet]()}
     <p class="info">${esc(st.info)}</p></div>`;
+  // Sur téléphone, les tableaux s'empilent : chaque case reçoit le nom de sa colonne.
+  for (const t of racine.querySelectorAll("table.stack")) {
+    const noms = [...t.querySelectorAll("thead th")].map((th) => th.textContent);
+    for (const tr of t.querySelectorAll("tbody tr")) [...tr.children].forEach((td, k) => { td.dataset.l = noms[k] || ""; });
+  }
 }
 
 async function connecter() {
@@ -192,12 +256,15 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "memo-txt" || e.target.id === "nouvelle") st.brouillon = e.target.value;
   if (e.target.id === "autre-date") st.autreDate = e.target.value;
   if (e.target.id === "email") st.email = e.target.value;
+  if (e.target.id === "avant") st.avant = e.target.value;
+  if (e.target.id === "produit-g") st.produit = e.target.value;
 });
 document.addEventListener("submit", (e) => {
   if (!actif) return;
   e.preventDefault();
   const f = e.target.dataset.form;
   if (f === "planning") ajouterTache(racine.querySelector("#nouvelle").value);
+  else if (f === "course") ajouterCourse();
   else if (f === "connexion") connecter();
   else if (f === "code") {
     const v = racine.querySelector("#nouveau-code").value.trim();
@@ -214,6 +281,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.pole) { st.pole = b.dataset.pole; dessiner(); }
   else if (b.dataset.jour) { st.jourSel = Number(b.dataset.jour); dessiner(); }
   else if (b.dataset.retirer) retirerTache(b.dataset.retirer);
+  else if (b.dataset.achete) marquerAchete(b.dataset.achete);
   else if (b.dataset.quand) { st.quand = b.dataset.quand; dessiner(); }
   else if (b.hasAttribute("data-publier")) publierMemo();
   else if (b.dataset.suppr) supprimerMemo(b.dataset.suppr);

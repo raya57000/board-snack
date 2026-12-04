@@ -59,13 +59,13 @@ export function tachesDuJour(config, planning, cle, etat) {
   }
   for (const s of sections) {
     for (const t of s.taches || []) {
-      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel });
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, avant: t.avant || "" });
     }
   }
   if (sectionHebdo) {
     const duJour = (planning && planning.jours && planning.jours[String(jourSemaine(cle))]) || [];
     for (const t of duJour) {
-      liste.push({ cle: `hebdo.${t.id}`, nom: t.nom, cat: t.cat, section: sectionHebdo.id, reportee: false });
+      liste.push({ cle: `hebdo.${t.id}`, nom: t.nom, cat: t.cat, section: sectionHebdo.id, reportee: false, avant: t.avant || "" });
     }
   }
   return liste;
@@ -115,12 +115,38 @@ export function ignorer(etat, cleTache) {
 // --- Progression ------------------------------------------------------
 
 // Tâches ignorées et simples rappels (ex. ouverture) exclus du total.
-export function progression(taches, etat) {
+// Les relevés de température comptent comme des tâches (un relevé saisi = une tâche faite).
+export function progression(taches, etat, releves = []) {
   const ign = (etat && etat.ignorees) || {};
   const coches = (etat && etat.coches) || {};
+  const saisis = (etat && etat.releves) || {};
   const comptees = taches.filter((t) => !ign[t.cle] && !t.rappel);
-  const faites = comptees.filter((t) => coches[t.cle]).length;
-  return { faites, total: comptees.length, fini: comptees.length > 0 && faites === comptees.length };
+  const faites = comptees.filter((t) => coches[t.cle]).length + releves.filter((r) => saisis[r.cle]).length;
+  const total = comptees.length + releves.length;
+  return { faites, total, fini: total > 0 && faites === total };
+}
+
+// Ordre dans une colonne : à faire en haut (reportées d'abord), faites en bas (dans l'ordre où elles ont été faites).
+export function trierColonne(taches, etat) {
+  const coches = (etat && etat.coches) || {};
+  const rang = (t) => (coches[t.cle] ? 2 : t.reportee ? 0 : 1);
+  return taches
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => rang(a.t) - rang(b.t) || (rang(a.t) === 2 ? String(coches[a.t.cle].heure).localeCompare(String(coches[b.t.cle].heure)) : 0) || a.i - b.i)
+    .map((x) => x.t);
+}
+
+// --- Heures limites ---
+
+// "" (rien à signaler), "bientot" (moins de 30 min avant l'heure limite), "retard" (heure limite dépassée).
+export function etatHoraire(tache, maintenant, cleDuJour, fait) {
+  if (fait || !tache.avant) return "";
+  if (dateVersCle(maintenant) !== cleDuJour) return "retard"; // déjà le lendemain (bascule après minuit)
+  const min = maintenant.getHours() * 60 + maintenant.getMinutes();
+  const limite = minutes(tache.avant);
+  if (min >= limite) return "retard";
+  if (min >= limite - 30) return "bientot";
+  return "";
 }
 
 // --- Mémos ------------------------------------------------------------
@@ -149,4 +175,71 @@ export function nouveauMemo(texte, auteur, pour, cleDuJour, cree) {
   if (!t) return null;
   const date = pour === "demain" ? decalerCle(cleDuJour, 1) : cleDuJour;
   return { date, texte: t, auteur: String(auteur || "").trim() || "Équipe", cree };
+}
+
+// --- Relevés de températures (registre hygiène) ---
+
+// Relevés à faire aujourd'hui : chaque appareil de la config, à chaque moment de la section "releves".
+export function relevesDuJour(config) {
+  const sec = ((config && config.sections) || []).find((s) => s.type === "releves");
+  if (!sec) return [];
+  const liste = [];
+  for (const m of sec.moments || ["Matin", "Soir"]) {
+    const moment = typeof m === "string" ? m : m.nom;
+    const avant = typeof m === "string" ? "" : m.avant || "";
+    for (const a of (config.releves || [])) {
+      liste.push({ cle: `${a.id}.${moment}`, appareil: a.id, nom: a.nom, moment, avant, min: a.min, max: a.max, cat: a.cat, section: sec.id });
+    }
+  }
+  return liste;
+}
+
+// "3,5" -> 3.5 ; "-18" -> -18 ; texte invalide ou improbable -> null
+export function lireTemperature(texte) {
+  const t = String(texte ?? "").trim().replace(",", ".");
+  if (!/^-?\d{1,2}(\.\d)?$/.test(t)) return null;
+  const v = Number(t);
+  return v >= -40 && v <= 40 ? v : null;
+}
+
+export function horsNorme(valeur, releve) {
+  if (typeof valeur !== "number") return false;
+  return (typeof releve.min === "number" && valeur < releve.min) || (typeof releve.max === "number" && valeur > releve.max);
+}
+
+export function saisirReleve(etat, cleReleve, valeur, par, heure) {
+  return { ...etat, releves: { ...(etat.releves || {}), [cleReleve]: { valeur, par: par || "", heure } } };
+}
+
+// --- Liste de courses ("Il manque…") ---
+
+export function nouveauManque(produit, par, cleDuJour, cree) {
+  const p = String(produit || "").trim().slice(0, 80);
+  if (!p) return null;
+  return { produit: p, par: String(par || "").trim() || "Équipe", date: cleDuJour, cree, achete: false };
+}
+
+// --- Bilan d'une journée (pour le gérant) ---
+
+export function bilan(config, planning, cle, etat) {
+  const e = etat || {};
+  const taches = tachesDuJour(config, planning, cle, e);
+  const releves = relevesDuJour(config);
+  const coches = e.coches || {};
+  const ign = e.ignorees || {};
+  const saisis = e.releves || {};
+  const parPersonne = {};
+  for (const c of Object.values(coches)) if (c.par) parPersonne[c.par] = (parPersonne[c.par] || 0) + 1;
+  for (const r of Object.values(saisis)) if (r.par) parPersonne[r.par] = (parPersonne[r.par] || 0) + 1;
+  return {
+    prog: progression(taches, e, releves),
+    nonFaites: taches.filter((t) => !t.rappel && !ign[t.cle] && !coches[t.cle]),
+    ignorees: taches.filter((t) => ign[t.cle]),
+    parPersonne,
+    temperatures: {
+      manquants: releves.filter((r) => !saisis[r.cle]),
+      horsNorme: releves.filter((r) => saisis[r.cle] && horsNorme(saisis[r.cle].valeur, r)).map((r) => ({ ...r, ...saisis[r.cle] })),
+      saisis: releves.filter((r) => saisis[r.cle]).map((r) => ({ ...r, ...saisis[r.cle] })),
+    },
+  };
 }

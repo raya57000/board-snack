@@ -1,11 +1,13 @@
-// Board du jour (tablette). Affiche, coche, décoche, ignore. Tout est enregistré sur la tablette d'abord.
+// Board du jour (tablette). Tout est enregistré sur la tablette d'abord ; la synchro suit quand il y a du réseau.
+// L'équipe peut : cocher / décocher, ignorer une tâche reportée, saisir une température,
+// laisser un mot, signaler un produit qui manque.
 import * as R from "../regles.js";
 import * as S from "../stockage.js";
 import { esc, heureCourte, dateLongue, couleurCat, idUnique } from "../outils.js";
 
 const cheminJour = (cle) => `jours/${cle}`;
-const st = { cle: null, etat: null, section: null, attentePrenom: null, memo: null, rappelsFinis: "" };
-// st.memo = fenêtre "Laisser un mot" ouverte : { auteur, pour, texte, erreur }
+// fenetre : null | { type: "prenom" | "mot" | "manque" | "temp", ... }
+const st = { cle: null, etat: null, section: null, fenetre: null, apresPrenom: null, minute: "", toast: "" };
 const derniersTaps = new Map(); // anti double-tap
 let racine;
 let actif = false;
@@ -14,6 +16,9 @@ let ouvrirGerant = () => {};
 const config = () => S.lire("app/config");
 const planning = () => S.lire("app/planning");
 const memos = () => S.lister("memos").filter((m) => !m.supprime);
+const COCHE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const h = (hhmm) => String(hhmm || "").replace(":", "h");
+const degres = (v) => `${String(v).replace(".", ",")} °C`;
 
 export function demarrerBoard(el, { versGerant }) {
   racine = el;
@@ -21,11 +26,30 @@ export function demarrerBoard(el, { versGerant }) {
   ouvrirGerant = versGerant;
   verifierJour();
   dessiner();
-  S.surChangement(() => { if (actif && !st.memo) dessiner(); }); // pas de redessin pendant qu'on écrit un mot
-  setInterval(() => { if (!actif) return; majHorloge(); verifierJour(); verifierRappels(); }, 1000);
+  S.surChangement(() => { if (actif && !st.fenetre) dessiner(); }); // jamais de redessin pendant une saisie
+  setInterval(tic, 1000);
 }
 export function reprendreBoard() { actif = true; st.cle = null; verifierJour(); dessiner(); }
 export function suspendreBoard() { actif = false; }
+
+// Chaque seconde : horloge. Chaque nouvelle minute : couleurs des heures limites, ouverture qui passe en OK à 11h.
+function tic() {
+  if (!actif) return;
+  const hc = racine.querySelector(".horloge");
+  if (hc) hc.textContent = heureCourte();
+  verifierJour();
+  const m = heureCourte();
+  if (m !== st.minute && !st.fenetre) {
+    const avant = rappelsFinis();
+    st.minute = m;
+    if (avant !== st.rappels) { if (st.rappels !== undefined) st.section = null; st.rappels = avant; }
+    dessiner();
+  }
+}
+function rappelsFinis() {
+  const c = config();
+  return ((c && c.sections) || []).map((s) => R.rappelTermine(s, new Date(), st.cle)).join();
+}
 
 // --- Bascule de jour : un nouveau jour = coches à zéro + reports de la veille ---
 function verifierJour() {
@@ -42,35 +66,7 @@ function verifierJour() {
   st.cle = cle;
   st.etat = etat;
   st.section = null;
-  st.attentePrenom = null;
-  dessiner();
-}
-
-// À 11h, la section rappel (ouverture) passe en OK toute seule : on redessine à ce moment-là.
-function verifierRappels() {
-  const c = config();
-  if (!c || !st.cle || st.memo) return;
-  const etat = (c.sections || []).map((s) => R.rappelTermine(s, new Date(), st.cle)).join();
-  if (etat === st.rappelsFinis) return;
-  if (st.rappelsFinis) st.section = null; // l'ouverture se termine : on passe à la partie suivante
-  st.rappelsFinis = etat;
-  dessiner();
-}
-
-// --- Mot pour l'équipe : tout le monde peut en laisser un, sans code ---
-function ouvrirMemo() {
-  st.memo = { auteur: st.etat.equipe || "", pour: "soir", texte: "", erreur: "" };
-  dessiner();
-  const z = racine.querySelector("#mot");
-  if (z) z.focus();
-}
-function publierMot() {
-  const m = st.memo;
-  if (!m.auteur) { m.erreur = "Choisis qui écrit."; dessiner(); return; }
-  const memo = R.nouveauMemo(m.texte, m.auteur, m.pour, st.cle, Date.now());
-  if (!memo) { m.erreur = "Écris ton message."; dessiner(); return; }
-  S.ecrire(`memos/${idUnique()}`, memo);
-  st.memo = null;
+  st.fenetre = null;
   dessiner();
 }
 
@@ -80,29 +76,83 @@ function changerEtat(nouveau) {
   dessiner();
 }
 
+// Toute action qui enregistre un nom passe par ici : si personne n'est choisi, on demande d'abord le prénom.
+function avecPrenom(action) {
+  if (st.etat.equipe) { action(st.etat.equipe); return; }
+  st.apresPrenom = action;
+  st.fenetre = { type: "prenom" };
+  dessiner();
+}
+function choisirPrenom(prenom) {
+  const suite = st.apresPrenom;
+  st.apresPrenom = null;
+  st.fenetre = null;
+  st.etat = { ...st.etat, equipe: prenom };
+  S.ecrire(cheminJour(st.cle), st.etat);
+  if (suite) suite(prenom); else dessiner();
+}
+
 // --- Actions ---
 function taper(cleTache) {
   const maintenant = Date.now();
   if (maintenant - (derniersTaps.get(cleTache) || 0) < 600) return; // deux taps trop rapprochés = un seul
   derniersTaps.set(cleTache, maintenant);
-  const dejaCochee = st.etat.coches && st.etat.coches[cleTache];
-  if (!dejaCochee && !st.etat.equipe) { st.attentePrenom = cleTache; dessiner(); return; }
-  changerEtat(R.basculerCoche(st.etat, cleTache, st.etat.equipe, heureCourte()));
+  if (st.etat.coches && st.etat.coches[cleTache]) { changerEtat(R.basculerCoche(st.etat, cleTache, "", "")); return; }
+  avecPrenom((p) => changerEtat(R.basculerCoche(st.etat, cleTache, p, heureCourte())));
 }
 
-function choisirPrenom(prenom) {
-  let etat = { ...st.etat, equipe: prenom };
-  if (typeof st.attentePrenom === "string") etat = R.basculerCoche(etat, st.attentePrenom, prenom, heureCourte());
-  st.attentePrenom = null;
-  changerEtat(etat);
+function ouvrirTemperature(cleReleve) {
+  avecPrenom(() => {
+    const deja = (st.etat.releves || {})[cleReleve];
+    st.fenetre = { type: "temp", cle: cleReleve, saisie: deja ? String(deja.valeur).replace(".", ",") : "", erreur: "" };
+    dessiner();
+  });
 }
+function toucheTemperature(t) {
+  const f = st.fenetre;
+  f.erreur = "";
+  if (t === "efface") f.saisie = f.saisie.slice(0, -1);
+  else if (t === "moins") f.saisie = f.saisie.startsWith("-") ? f.saisie.slice(1) : "-" + f.saisie;
+  else if (t === "virgule") { if (!f.saisie.includes(",")) f.saisie += f.saisie.replace("-", "") ? "," : "0,"; }
+  else if (t === "valider") {
+    const v = R.lireTemperature(f.saisie);
+    if (v === null) { f.erreur = "Température pas valable"; dessiner(); return; }
+    st.fenetre = null;
+    changerEtat(R.saisirReleve(st.etat, f.cle, v, st.etat.equipe, heureCourte()));
+    return;
+  } else if (f.saisie.replace(/[-,]/g, "").length < 3) f.saisie += t;
+  dessiner();
+}
+
+function ouvrirMot() { st.fenetre = { type: "mot", auteur: st.etat.equipe || "", pour: "soir", texte: "", erreur: "" }; dessiner(); focus("#mot"); }
+function publierMot() {
+  const f = st.fenetre;
+  if (!f.auteur) { f.erreur = "Choisis qui écrit."; dessiner(); return; }
+  const memo = R.nouveauMemo(f.texte, f.auteur, f.pour, st.cle, Date.now());
+  if (!memo) { f.erreur = "Écris ton message."; dessiner(); return; }
+  S.ecrire(`memos/${idUnique()}`, memo);
+  fermer("Mot publié pour l’équipe.");
+}
+
+function ouvrirManque() { st.fenetre = { type: "manque", par: st.etat.equipe || "", produit: "", erreur: "" }; dessiner(); focus("#produit"); }
+function publierManque() {
+  const f = st.fenetre;
+  if (!f.par) { f.erreur = "Choisis qui signale."; dessiner(); return; }
+  const m = R.nouveauManque(f.produit, f.par, st.cle, Date.now());
+  if (!m) { f.erreur = "Écris ce qui manque."; dessiner(); return; }
+  S.ecrire(`manques/${idUnique()}`, m);
+  fermer(`« ${m.produit} » ajouté à la liste de courses.`);
+}
+
+function fermer(toast) {
+  st.fenetre = null;
+  st.toast = toast || "";
+  dessiner();
+  if (toast) setTimeout(() => { st.toast = ""; if (!st.fenetre) dessiner(); }, 3500);
+}
+function focus(sel) { const z = racine.querySelector(sel); if (z) z.focus(); }
 
 // --- Affichage ---
-function majHorloge() {
-  const h = racine.querySelector(".horloge");
-  if (h) h.textContent = heureCourte();
-}
-
 function texteSynchro() {
   const s = S.synchro;
   if (!s.configure || !s.connecte) return { cls: "neutre", txt: "● Enregistré sur la tablette" };
@@ -115,58 +165,54 @@ function dessiner() {
   const c = config();
   if (!c || !st.etat) { racine.innerHTML = `<p class="message-central">Ouverture de la journée…</p>`; return; }
 
+  const maintenant = new Date();
   const sections = c.sections || [];
   const taches = R.tachesDuJour(c, planning(), st.cle, st.etat);
-  const prog = R.progression(taches, st.etat);
+  const releves = R.relevesDuJour(c);
+  const saisis = st.etat.releves || {};
+  const prog = R.progression(taches, st.etat, releves);
   const memosJour = R.memosDuJour(memos(), st.cle);
   const coches = st.etat.coches || {};
   const ign = st.etat.ignorees || {};
   const visibles = (sId) => taches.filter((t) => t.section === sId && !ign[t.cle]);
-
-  const maintenant = new Date();
   const rappelFini = (s) => R.rappelTermine(s, maintenant, st.cle);
-  // section ouverte : celle choisie ; sinon l'ouverture (rappel) avant 11h ; sinon la première pas finie
+  const horaire = (t, fait) => R.etatHoraire(t, maintenant, st.cle, fait);
+
+  // Section ouverte : celle choisie ; sinon l'ouverture (rappel) avant 11h ; sinon la première partie pas finie.
   if (!st.section || !sections.some((s) => s.id === st.section)) {
     const rappelEnCours = sections.find((s) => s.rappel && !rappelFini(s) && visibles(s.id).length);
-    const pasFinie = sections.find((s) => !s.rappel && visibles(s.id).some((t) => !coches[t.cle]));
+    const pasFinie = sections.find((s) => !s.rappel && !s.type && visibles(s.id).some((t) => !coches[t.cle]));
     st.section = (rappelEnCours || pasFinie || sections.find((s) => !s.rappel) || sections[0] || {}).id;
   }
-  const secOuverte = sections.find((s) => s.id === st.section) || {};
-  const nomSection = (s) => s.nom || "";
+  const sec = sections.find((s) => s.id === st.section) || {};
 
   const boutonsSections = sections.map((s) => {
-    const l = visibles(s.id);
-    const f = l.filter((t) => coches[t.cle]).length;
-    const ok = s.rappel ? rappelFini(s) : l.length > 0 && f === l.length;
-    const droite = ok ? "OK" : s.rappel ? "Rappel" : `${f}/${l.length}`;
-    const cls = s.id === st.section ? "active" : ok ? "ok" : "";
-    return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(nomSection(s))}</span><span>${droite}</span></button>`;
+    let ok, droite, alerte = false;
+    if (s.type === "releves") {
+      const f = releves.filter((r) => saisis[r.cle]).length;
+      ok = releves.length > 0 && f === releves.length;
+      alerte = releves.some((r) => horaire(r, saisis[r.cle]) === "retard" || (saisis[r.cle] && R.horsNorme(saisis[r.cle].valeur, r)));
+      droite = ok ? "OK" : `${f}/${releves.length}`;
+    } else {
+      const l = visibles(s.id);
+      const f = l.filter((t) => coches[t.cle]).length;
+      ok = s.rappel ? rappelFini(s) : l.length > 0 && f === l.length;
+      alerte = !s.rappel && l.some((t) => horaire(t, coches[t.cle]) === "retard");
+      droite = ok ? "OK" : s.rappel ? "Rappel" : `${f}/${l.length}`;
+    }
+    const cls = s.id === st.section ? "active" : ok ? "ok" : alerte ? "alerte" : "";
+    return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(s.nom || "")}</span><span>${alerte && !ok ? "⚠ " : ""}${droite}</span></button>`;
   }).join("");
 
-  const carte = (t) => {
-    if (t.rappel) return `<div class="carte rappel" style="--cat:${esc(couleurCat(c, t.cat))}"><span class="puce"></span><span class="txt"><strong>${esc(t.nom)}</strong></span></div>`;
-    const fait = coches[t.cle];
-    const detail = fait ? `Fait par ${fait.par} · ${fait.heure}` : t.reportee ? "Reportée d’hier" : "À faire";
-    return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""}" style="--cat:${esc(couleurCat(c, t.cat))}">
-        <button class="tap" data-tache="${esc(t.cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
-          <span class="rond">${fait ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ""}</span>
-          <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(detail)}</small></span>
-        </button>
-        ${t.reportee && !fait ? `<button class="ignorer" data-ignorer="${esc(t.cle)}">Ignorer</button>` : ""}
-      </div>`;
-  };
-  // Une colonne par pôle (Cuisine, Salle…), dans l'ordre de la config, chacune avec son bandeau de couleur.
-  const taches_ = visibles(st.section).sort((a, b) => Number(b.reportee) - Number(a.reportee));
-  const poles = [...Object.keys(c.categories || {}), ""].filter((cat) => taches_.some((t) => (t.cat || "") === cat || (cat === "" && !(t.cat in (c.categories || {})))));
-  const colonnes = poles.map((cat) => {
-    const l = taches_.filter((t) => (cat ? t.cat === cat : !(t.cat in (c.categories || {}))));
-    const f = l.filter((t) => coches[t.cle]).length;
-    const compte = secOuverte.rappel ? "" : f === l.length ? "Terminé" : `${f}/${l.length}`;
-    return `<div class="colonne" style="--cat:${esc(couleurCat(c, cat))}">
-      <div class="bandeau"><span>${esc(cat || "Autres")}</span><span>${compte}</span></div>
-      ${l.map(carte).join("")}</div>`;
-  }).join("");
-  const cartes = colonnes ? `<div class="colonnes n${poles.length}">${colonnes}</div>` : "";
+  let contenu;
+  let sousTitre = "";
+  if (sec.type === "releves") {
+    contenu = vueReleves(c, releves, saisis, horaire);
+    sousTitre = "Touchez une case pour noter la température";
+  } else {
+    contenu = vueTaches(c, sec, visibles(sec.id), coches, horaire);
+    if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
+  }
 
   const pct = prog.total ? Math.round((prog.faites / prog.total) * 100) : 0;
   const sy = texteSynchro();
@@ -180,10 +226,11 @@ function dessiner() {
       </div>
       <div class="horloge">${heureCourte()}</div>
       <div class="progres"><p>${prog.faites} / ${prog.total} tâches faites</p><div class="piste"><i style="width:${pct}%"></i></div></div>
-      <button class="btn-mot" data-mot>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Laisser un mot</button>
-      <button class="btn-question" disabled title="Bientôt disponible">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 3.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>Questions</button>
+      <div class="actions-entete">
+        <button class="btn-mot" data-mot><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Laisser un mot</button>
+        <button class="btn-manque" data-manque><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg>Il manque…</button>
+        <button class="btn-question" disabled title="Bientôt disponible"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 3.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>Questions</button>
+      </div>
     </header>
     ${prog.fini ? `<div class="bravo">Bravo l’équipe, tout est fait pour aujourd’hui !</div>` : ""}
     ${memosJour.length ? `<div class="memo">${memosJour.map((m) => `<p><b>${esc(m.auteur || "Gérant")}</b>${esc(m.texte)}</p>`).join("")}</div>` : ""}
@@ -193,52 +240,141 @@ function dessiner() {
         <div class="pied-nav"><span class="etat-synchro ${sy.cls}">${sy.txt}</span><button class="lien-gerant" data-gerant>Gérant</button></div>
       </nav>
       <section class="zone">
-        <h2>${esc(nomSection(secOuverte))}${secOuverte.rappel ? `<small class="sous-titre">${rappelFini(secOuverte) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc((secOuverte.jusqua || "11:00").replace(":", "h"))}`}</small>` : ""}</h2>
-        ${cartes || `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`}
+        <h2>${esc(sec.nom || "")}${sousTitre ? `<small class="sous-titre">${sousTitre}</small>` : ""}</h2>
+        ${contenu}
       </section>
     </div>
   </div>
-  ${st.attentePrenom ? `<div class="voile"><div class="fenetre">
-      <h3>Qui est là ?</h3>
-      <div class="prenoms">${(c.equipe || []).map((p) => `<button data-choix="${esc(p)}" class="${p === st.etat.equipe ? "sel" : ""}">${esc(p)}</button>`).join("")}</div>
-      <button class="annuler" data-fermer>Annuler</button></div></div>` : ""}
-  ${st.memo ? fenetreMot(c) : ""}`;
+  ${st.toast ? `<div class="toast">${esc(st.toast)}</div>` : ""}
+  ${fenetre(c)}`;
 }
 
-function fenetreMot(c) {
-  const m = st.memo;
-  return `<div class="voile"><div class="fenetre mot">
-    <h3>Laisser un mot à l’équipe</h3>
-    <p class="etiq">Qui écrit ?</p>
-    <div class="prenoms petits">${(c.equipe || []).map((p) => `<button data-auteur="${esc(p)}" class="${p === m.auteur ? "sel" : ""}">${esc(p)}</button>`).join("")}</div>
-    <p class="etiq">Pour qui ?</p>
-    <div class="choix">
-      <button data-pour="soir" class="${m.pour === "soir" ? "active" : ""}">L’équipe de ce soir</button>
-      <button data-pour="demain" class="${m.pour === "demain" ? "active" : ""}">L’équipe de demain</button>
-    </div>
-    <textarea id="mot" maxlength="280" placeholder="Ex. Plus de sauce algérienne, il en reste 1 bac au frigo.">${esc(m.texte)}</textarea>
-    <p class="info">${esc(m.erreur)}</p>
-    <div class="actions"><button class="annuler" data-mot-annuler>Annuler</button><button class="plein" data-mot-publier>Publier</button></div>
-  </div></div>`;
+// Tâches d'une partie, en colonnes par pôle (Cuisine | Salle). À faire en haut, faites en bas.
+function vueTaches(c, sec, liste, coches, horaire) {
+  const cats = c.categories || {};
+  const carte = (t) => {
+    if (t.rappel) return `<div class="carte rappel" style="--cat:${esc(couleurCat(c, t.cat))}"><span class="puce"></span><span class="txt"><strong>${esc(t.nom)}</strong></span></div>`;
+    const fait = coches[t.cle];
+    const hr = horaire(t, fait);
+    const detail = fait ? `Fait par ${fait.par} · ${fait.heure}`
+      : hr === "retard" ? `En retard · prévu avant ${h(t.avant)}`
+      : t.avant ? `À faire avant ${h(t.avant)}`
+      : t.reportee ? "Reportée d’hier" : "À faire";
+    return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
+        <button class="tap" data-tache="${esc(t.cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
+          <span class="rond">${fait ? COCHE : ""}</span>
+          <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(detail)}</small></span>
+        </button>
+        ${t.reportee && !fait ? `<button class="ignorer" data-ignorer="${esc(t.cle)}">Ignorer</button>` : ""}
+      </div>`;
+  };
+  const poles = [...Object.keys(cats), ""].filter((cat) => liste.some((t) => (cat ? t.cat === cat : !(t.cat in cats))));
+  if (!poles.length) return `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`;
+  const colonnes = poles.map((cat) => {
+    const l = R.trierColonne(liste.filter((t) => (cat ? t.cat === cat : !(t.cat in cats))), { coches });
+    const f = l.filter((t) => coches[t.cle]).length;
+    const compte = sec.rappel ? "" : f === l.length ? "Terminé" : `${f}/${l.length}`;
+    return `<div class="colonne" style="--cat:${esc(couleurCat(c, cat))}">
+      <div class="bandeau"><span>${esc(cat || "Autres")}</span><span>${compte}</span></div>
+      ${l.map(carte).join("")}</div>`;
+  }).join("");
+  return `<div class="colonnes n${poles.length}">${colonnes}</div>`;
 }
 
-document.addEventListener("input", (e) => { if (actif && st.memo && e.target.id === "mot") st.memo.texte = e.target.value; });
+// Relevés de températures : une ligne par appareil, une grande case par moment (Matin, Soir).
+function vueReleves(c, releves, saisis, horaire) {
+  if (!releves.length) return `<p class="vide">Aucun appareil à relever.</p>`;
+  const appareils = [...new Map(releves.map((r) => [r.appareil, r])).values()];
+  const moments = [...new Set(releves.map((r) => r.moment))];
+  const lignes = appareils.map((a) => {
+    const cases = moments.map((m) => {
+      const r = releves.find((x) => x.appareil === a.appareil && x.moment === m);
+      const s = saisis[r.cle];
+      const hors = s && R.horsNorme(s.valeur, r);
+      const hr = horaire(r, s);
+      const cls = s ? (hors ? "hors" : "bon") : hr;
+      const bas = s ? (hors ? "Hors norme : préviens le gérant" : `${s.par} · ${s.heure}`)
+        : hr === "retard" ? `En retard · avant ${h(r.avant)}` : r.avant ? `Avant ${h(r.avant)}` : "À relever";
+      return `<button class="case-temp ${cls}" data-temp="${esc(r.cle)}"><span class="moment">${esc(m)}</span><strong>${s ? esc(degres(s.valeur)) : "—"}</strong><small>${esc(bas)}</small></button>`;
+    }).join("");
+    const norme = `${a.min ?? "?"} à ${a.max ?? "?"} °C`.replace(/\./g, ",");
+    return `<div class="ligne-temp" style="--cat:${esc(couleurCat(c, a.cat))}"><div class="appareil"><strong>${esc(a.nom)}</strong><small>Normal : ${esc(norme)}</small></div>${cases}</div>`;
+  }).join("");
+  return `<div class="releves">${lignes}</div>`;
+}
 
-// Un seul écouteur pour tous les taps (les cartes sont redessinées à chaque changement).
+function fenetre(c) {
+  const f = st.fenetre;
+  if (!f) return "";
+  const prenoms = (attr, sel) => (c.equipe || []).map((p) => `<button data-${attr}="${esc(p)}" class="${p === sel ? "sel" : ""}">${esc(p)}</button>`).join("");
+  if (f.type === "prenom") {
+    return `<div class="voile"><div class="fenetre"><h3>Qui est là ?</h3>
+      <div class="prenoms">${prenoms("choix", st.etat.equipe)}</div>
+      <button class="annuler" data-fermer>Annuler</button></div></div>`;
+  }
+  if (f.type === "mot") {
+    return `<div class="voile"><div class="fenetre mot"><h3>Laisser un mot à l’équipe</h3>
+      <p class="etiq">Qui écrit ?</p><div class="prenoms petits">${prenoms("auteur", f.auteur)}</div>
+      <p class="etiq">Pour qui ?</p>
+      <div class="choix"><button data-pour="soir" class="${f.pour === "soir" ? "active" : ""}">L’équipe de ce soir</button><button data-pour="demain" class="${f.pour === "demain" ? "active" : ""}">L’équipe de demain</button></div>
+      <textarea id="mot" maxlength="280" placeholder="Ex. Plus de sauce algérienne, il reste 1 bac au frigo.">${esc(f.texte)}</textarea>
+      <p class="info">${esc(f.erreur)}</p>
+      <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-mot>Publier</button></div></div></div>`;
+  }
+  if (f.type === "manque") {
+    const recents = [...new Set(S.lister("manques").sort((a, b) => b.cree - a.cree).map((m) => m.produit))].slice(0, 8);
+    return `<div class="voile"><div class="fenetre mot"><h3>Il manque quelque chose ?</h3>
+      <p class="etiq">Qui signale ?</p><div class="prenoms petits">${prenoms("par", f.par)}</div>
+      <p class="etiq">Quoi ?</p>
+      <input id="produit" class="champ" maxlength="80" placeholder="Ex. Sauce samouraï, gobelets, huile…" value="${esc(f.produit)}" autocomplete="off">
+      ${recents.length ? `<div class="suggestions">${recents.map((p) => `<button data-suggestion="${esc(p)}">${esc(p)}</button>`).join("")}</div>` : ""}
+      <p class="info">${esc(f.erreur)}</p>
+      <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-manque>Ajouter à la liste</button></div></div></div>`;
+  }
+  if (f.type === "temp") {
+    const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
+    const v = R.lireTemperature(f.saisie);
+    const avertir = v !== null && R.horsNorme(v, r);
+    const touches = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "moins", "0", "virgule"];
+    const libelle = { moins: "−", virgule: "," };
+    return `<div class="voile"><div class="fenetre pave temp"><h3>${esc(r.nom || "")} · ${esc(r.moment || "")}</h3>
+      <p class="sous">Normal : ${esc(`${r.min} à ${r.max} °C`.replace(/\./g, ","))}</p>
+      <div class="affichage ${avertir ? "hors" : ""}">${esc(f.saisie || "—")} <span>°C</span></div>
+      <p class="info ${avertir ? "alerte-txt" : ""}">${avertir ? "Hors norme : préviens le gérant après avoir validé." : esc(f.erreur)}</p>
+      <div class="touches">${touches.map((t) => `<button data-touche-temp="${t}">${libelle[t] || t}</button>`).join("")}</div>
+      <div class="actions"><button class="annuler" data-touche-temp="efface">⌫ Effacer</button><button class="annuler" data-fermer>Annuler</button><button class="plein" data-touche-temp="valider">Valider</button></div></div></div>`;
+  }
+  return "";
+}
+
+// Saisie clavier dans les fenêtres (gardée si l'écran se redessine)
+document.addEventListener("input", (e) => {
+  if (!actif || !st.fenetre) return;
+  if (e.target.id === "mot") st.fenetre.texte = e.target.value;
+  if (e.target.id === "produit") st.fenetre.produit = e.target.value;
+});
+
+// Un seul écouteur pour tous les taps.
 document.addEventListener("click", (e) => {
   if (!actif) return;
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.section) { st.section = b.dataset.section; dessiner(); }
-  else if (b.dataset.tache) taper(b.dataset.tache);
-  else if (b.dataset.ignorer) changerEtat(R.ignorer(st.etat, b.dataset.ignorer));
-  else if (b.hasAttribute("data-prenom")) { st.attentePrenom = true; dessiner(); }
-  else if (b.dataset.choix) choisirPrenom(b.dataset.choix);
-  else if (b.hasAttribute("data-fermer")) { st.attentePrenom = null; dessiner(); }
+  const d = b.dataset;
+  if (d.section) { st.section = d.section; dessiner(); }
+  else if (d.tache) taper(d.tache);
+  else if (d.ignorer) changerEtat(R.ignorer(st.etat, d.ignorer));
+  else if (d.temp) ouvrirTemperature(d.temp);
+  else if (d.toucheTemp) toucheTemperature(d.toucheTemp);
+  else if (b.hasAttribute("data-prenom")) { st.apresPrenom = null; st.fenetre = { type: "prenom" }; dessiner(); }
+  else if (d.choix) choisirPrenom(d.choix);
+  else if (b.hasAttribute("data-fermer")) { st.apresPrenom = null; fermer(); }
   else if (b.hasAttribute("data-gerant")) ouvrirGerant();
-  else if (b.hasAttribute("data-mot")) ouvrirMemo();
-  else if (b.dataset.auteur) { st.memo.auteur = b.dataset.auteur; st.memo.erreur = ""; dessiner(); }
-  else if (b.dataset.pour) { st.memo.pour = b.dataset.pour; dessiner(); }
-  else if (b.hasAttribute("data-mot-publier")) publierMot();
-  else if (b.hasAttribute("data-mot-annuler")) { st.memo = null; dessiner(); }
+  else if (b.hasAttribute("data-mot")) ouvrirMot();
+  else if (b.hasAttribute("data-manque")) ouvrirManque();
+  else if (d.auteur) { st.fenetre.auteur = d.auteur; st.fenetre.erreur = ""; dessiner(); }
+  else if (d.par) { st.fenetre.par = d.par; st.fenetre.erreur = ""; dessiner(); }
+  else if (d.pour) { st.fenetre.pour = d.pour; dessiner(); }
+  else if (d.suggestion) { st.fenetre.produit = d.suggestion; dessiner(); }
+  else if (b.hasAttribute("data-publier-mot")) publierMot();
+  else if (b.hasAttribute("data-publier-manque")) publierManque();
 });

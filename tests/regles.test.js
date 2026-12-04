@@ -106,3 +106,48 @@ test("mémo d'équipe : ce soir = aujourd'hui, demain = lendemain, vide refusé"
   const l = [{ date: "2026-12-04", texte: "b", cree: 2 }, { date: "2026-12-04", texte: "a", cree: 1 }, { date: "2026-12-04", texte: "c", cree: 3, supprime: true }];
   assert.deepEqual(R.memosDuJour(l, "2026-12-04").map((m) => m.texte), ["a", "b"]);
 });
+
+test("colonne : à faire en haut, reportées d'abord, faites en bas dans l'ordre", () => {
+  const l = [{ cle: "a" }, { cle: "b" }, { cle: "c", reportee: true }, { cle: "d" }];
+  const e = { coches: { a: { heure: "14:10" }, d: { heure: "13:05" } } };
+  assert.deepEqual(R.trierColonne(l, e).map((t) => t.cle), ["c", "b", "d", "a"]);
+});
+
+test("heure limite : rien, bientôt (30 min avant), en retard, jamais si faite", () => {
+  const t = { avant: "15:00" };
+  const j = "2026-12-04";
+  assert.equal(R.etatHoraire(t, new Date(2026, 11, 4, 14, 29), j, false), "");
+  assert.equal(R.etatHoraire(t, new Date(2026, 11, 4, 14, 30), j, false), "bientot");
+  assert.equal(R.etatHoraire(t, new Date(2026, 11, 4, 15, 0), j, false), "retard");
+  assert.equal(R.etatHoraire(t, new Date(2026, 11, 4, 16, 0), j, true), "");
+  assert.equal(R.etatHoraire({}, new Date(2026, 11, 4, 23, 0), j, false), "");
+  assert.equal(R.etatHoraire(t, new Date(2026, 11, 5, 1, 0), j, false), "retard");
+});
+
+test("températures : lecture, hors norme, comptées dans la progression", () => {
+  assert.equal(R.lireTemperature("3,5"), 3.5);
+  assert.equal(R.lireTemperature("-18"), -18);
+  assert.equal(R.lireTemperature("abc"), null);
+  assert.equal(R.lireTemperature("120"), null);
+  assert.equal(R.lireTemperature(""), null);
+  const cfg = { sections: [{ id: "temp", type: "releves", moments: ["Matin", "Soir"] }, { id: "p", taches: [{ id: "x", nom: "X" }] }],
+    releves: [{ id: "f1", nom: "Frigo", min: 0, max: 4 }] };
+  const rel = R.relevesDuJour(cfg);
+  assert.deepEqual(rel.map((r) => r.cle), ["f1.Matin", "f1.Soir"]);
+  assert.equal(R.horsNorme(5, rel[0]), true);
+  assert.equal(R.horsNorme(3.5, rel[0]), false);
+  let e = R.saisirReleve({ coches: {} }, "f1.Matin", 6, "Sarah", "10:02");
+  const taches = R.tachesDuJour(cfg, null, "2026-12-04", e);
+  assert.deepEqual(R.progression(taches, e, rel), { faites: 1, total: 3, fini: false });
+  const b = R.bilan(cfg, null, "2026-12-04", e);
+  assert.equal(b.temperatures.horsNorme.length, 1);
+  assert.equal(b.temperatures.manquants[0].cle, "f1.Soir");
+  assert.deepEqual(b.parPersonne, { Sarah: 1 });
+  assert.equal(b.nonFaites[0].nom, "X");
+});
+
+test("il manque : produit vide refusé, sinon noté non acheté", () => {
+  assert.equal(R.nouveauManque("  ", "K", "2026-12-04", 1), null);
+  assert.deepEqual(R.nouveauManque(" Sauce samouraï ", "Inès", "2026-12-04", 9),
+    { produit: "Sauce samouraï", par: "Inès", date: "2026-12-04", cree: 9, achete: false });
+});

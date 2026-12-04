@@ -46,6 +46,22 @@
       "jusqua": "11:00"
     },
     {
+      "id": "temperatures",
+      "nom": "Températures",
+      "type": "releves",
+      "moments": [
+        {
+          "nom": "Matin",
+          "avant": "11:00"
+        },
+        {
+          "nom": "Soir",
+          "avant": "19:00"
+        }
+      ],
+      "taches": []
+    },
+    {
       "id": "prepa",
       "nom": "Prép",
       "taches": [
@@ -67,7 +83,8 @@
         {
           "id": "p4",
           "nom": "Préparer les sauces",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "avant": "17:30"
         },
         {
           "id": "p5",
@@ -87,7 +104,8 @@
         {
           "id": "p8",
           "nom": "Remplir le frigo boissons",
-          "cat": "Salle"
+          "cat": "Salle",
+          "avant": "17:30"
         },
         {
           "id": "p9",
@@ -97,7 +115,8 @@
         {
           "id": "p10",
           "nom": "Sortir les poubelles",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "avant": "15:00"
         }
       ]
     },
@@ -147,6 +166,36 @@
           "cat": "Salle"
         }
       ]
+    }
+  ],
+  "releves": [
+    {
+      "id": "frigo-cuisine",
+      "nom": "Frigo cuisine",
+      "cat": "Cuisine",
+      "min": 0,
+      "max": 4
+    },
+    {
+      "id": "frigo-viande",
+      "nom": "Frigo viande",
+      "cat": "Cuisine",
+      "min": 0,
+      "max": 3
+    },
+    {
+      "id": "congelateur",
+      "nom": "Congélateur",
+      "cat": "Cuisine",
+      "min": -25,
+      "max": -18
+    },
+    {
+      "id": "frigo-boissons",
+      "nom": "Frigo boissons",
+      "cat": "Salle",
+      "min": 0,
+      "max": 8
     }
   ]
 }

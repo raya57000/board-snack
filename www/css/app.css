@@ -178,7 +178,7 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .carte.rappel .txt strong { font-size: 19px; font-weight: 700; }
 
 /* Bouton et fenêtre "Laisser un mot" */
-.btn-mot { display: flex; align-items: center; gap: 8px; padding: 14px 22px; min-height: 56px; border-radius: 14px; background: var(--brun); color: #fff; font-weight: 800; font-size: 17px; }
+
 .fenetre.mot { width: min(720px, 100%); max-height: 96vh; overflow: auto; }
 .fenetre.mot .etiq { margin: 14px 0 8px; }
 .prenoms.petits { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
@@ -189,3 +189,82 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .fenetre .actions .annuler { margin-top: 0; }
 .memo p + p { margin-top: 6px; }
 .memo-prevu .auteur { font-size: 15px; margin-left: 6px; }
+
+/* En-tête : boutons d'action */
+.actions-entete { display: flex; gap: 10px; }
+.actions-entete button { display: flex; align-items: center; gap: 8px; padding: 0 16px; min-height: 54px; border-radius: 14px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.btn-mot { background: var(--brun); color: #fff; }
+.btn-manque { background: var(--carte); border: 2px solid var(--brun); color: var(--brun); }
+.actions-entete .btn-question { padding: 0 14px; border-width: 2px; }
+
+/* Heures limites */
+.carte.bientot:not(.faite) { border-color: #f0a35e; box-shadow: 0 0 0 2px #f6c08f inset; }
+.carte.bientot:not(.faite) small { color: #b4531a; font-weight: 800; }
+.carte.retard:not(.faite) { background: #fde4e1; border-color: #e0786b; }
+.carte.retard:not(.faite) small { color: #b3261e; font-weight: 800; }
+.section.alerte { border-color: #e0786b; background: #fde4e1; color: #8c1d16; }
+
+/* Relevés de températures */
+.releves { display: grid; gap: 12px; max-width: 980px; }
+.ligne-temp { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.appareil { display: flex; flex-direction: column; justify-content: center; padding: 10px 18px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); border-left: 9px solid var(--cat); }
+.appareil strong { font-size: 20px; font-weight: 800; }
+.appareil small { color: var(--brun-doux); font-size: 14px; font-weight: 600; }
+.case-temp { display: flex; flex-direction: column; justify-content: center; min-height: 84px; padding: 8px 16px; border-radius: 14px; background: var(--carte); border: 2px dashed var(--cercle); text-align: left; }
+.case-temp .moment { font-size: 13px; font-weight: 800; color: var(--brun-doux); text-transform: none; }
+.case-temp strong { font-size: 26px; font-weight: 800; line-height: 1.15; }
+.case-temp small { font-size: 13px; font-weight: 700; color: var(--brun-doux); }
+.case-temp.bon { border-style: solid; background: var(--vert-fond); border-color: var(--vert-bord); color: var(--vert); }
+.case-temp.bon small, .case-temp.bon .moment { color: var(--vert); }
+.case-temp.hors { border-style: solid; background: #fde4e1; border-color: #e0786b; color: #8c1d16; }
+.case-temp.hors small { color: #b3261e; }
+.case-temp.bientot { border-color: #f0a35e; border-style: solid; }
+.case-temp.retard { border-style: solid; background: #fde4e1; border-color: #e0786b; }
+.case-temp.retard small { color: #b3261e; }
+.pave.temp { width: min(420px, 100%); }
+.pave .sous { margin: -10px 0 8px; }
+.affichage { font-size: 44px; font-weight: 800; padding: 6px 0; border-radius: 12px; background: var(--carte); border: 2px solid var(--bord); margin-bottom: 4px; }
+.affichage span { font-size: 22px; color: var(--brun-doux); }
+.affichage.hors { border-color: #e0786b; color: #b3261e; }
+.alerte-txt { color: #b3261e !important; font-weight: 800; }
+.pave .actions { margin-top: 12px; justify-content: space-between; }
+
+/* Il manque… */
+.champ { width: 100%; min-height: 56px; padding: 0 16px; border: 2px solid var(--bord); border-radius: 12px; background: var(--carte); font-size: 18px; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.suggestions button { padding: 8px 14px; min-height: 44px; border-radius: 999px; border: 2px solid var(--bord); background: var(--carte); font-weight: 700; }
+
+/* Confirmation passagère */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 14px 24px; border-radius: 14px; background: var(--brun); color: #fff; font-weight: 800; font-size: 17px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 20; }
+@media (max-width: 1100px) { .actions-entete button { font-size: 0; gap: 0; padding: 0 14px; } .actions-entete svg { width: 24px; height: 24px; } }
+@media (max-width: 900px) { .ligne-temp { grid-template-columns: 1fr 1fr; } .ligne-temp .appareil { grid-column: 1 / -1; } }
+
+/* Gérant : bilan, courses, registre */
+.tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tuile { padding: 14px 16px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); }
+.tuile b { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
+.tuile span { font-size: 14px; color: var(--brun-doux); font-weight: 700; }
+.tuile.vert { background: var(--vert-fond); border-color: var(--vert-bord); }
+.tuile.orange { background: #fff1e3; border-color: #f0b98a; }
+.tuile.rouge { background: #fde4e1; border-color: #e0786b; color: #8c1d16; }
+.bilan-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.gerant h2.espace { margin-top: 22px; }
+.recap.rouge { background: #fde4e1; border-color: #e0786b; color: #8c1d16; }
+.qui { display: flex; flex-wrap: wrap; gap: 8px; }
+.puce-qui { padding: 8px 14px; border-radius: 999px; background: var(--carte); border: 2px solid var(--bord); font-weight: 700; }
+.ligne .petit.vert { border-color: var(--vert-bord); color: var(--vert); background: var(--vert-fond); }
+.ligne small.avant { color: var(--brun-doux); font-size: 14px; font-weight: 700; }
+.champ-heure { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); font-weight: 700; color: var(--brun-doux); }
+.champ-heure input { border: 0; background: transparent; font-size: 17px; min-height: 52px; }
+.registre { width: 100%; border-collapse: collapse; background: var(--carte); border-radius: 12px; overflow: hidden; font-size: 16px; }
+.registre th, .registre td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--bord); }
+.registre th { font-size: 14px; color: var(--brun-doux); }
+.registre td.num { white-space: nowrap; font-weight: 800; }
+.registre td.manque { color: var(--brun-doux); }
+.registre tr.hors { background: #fde4e1; color: #8c1d16; }
+@media (max-width: 700px) {
+  .tuiles { grid-template-columns: 1fr 1fr; } .bilan-col { grid-template-columns: 1fr; }
+  .ajout { flex-wrap: wrap; } .ajout input#nouvelle { flex-basis: 100%; }
+  table { font-size: 14px; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--bord); }
+  .stack td { display: flow-root; border: 0; padding: 2px 12px; padding-inline-start: 8em; } .stack td::before { content: attr(data-l); float: left; width: 7.5em; margin-inline-start: -7.6em; color: var(--brun-doux); font-size: 13px; }
+}
