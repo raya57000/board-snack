@@ -85,3 +85,24 @@ test("mémo visible seulement le jour choisi", () => {
   const m = [{ date: "2026-12-03", texte: "a" }, { date: "2026-12-04", texte: "b" }];
   assert.deepEqual(R.memosDuJour(m, "2026-12-03").map((x) => x.texte), ["a"]);
 });
+
+test("rappel : ouverture hors progression, jamais reportée, OK à 11h", () => {
+  const cfg = { sections: [{ id: "ouv", nom: "Ouverture", rappel: true, jusqua: "11:00", taches: [{ id: "a", nom: "A" }] },
+    { id: "prep", nom: "Prép", taches: [{ id: "b", nom: "B" }] }] };
+  const taches = R.tachesDuJour(cfg, null, "2026-12-04", {});
+  assert.deepEqual(R.progression(taches, {}), { faites: 0, total: 1, fini: false });
+  assert.equal(R.calculerReports({ sections: [{ id: "ouv", rappel: true, taches: [{ id: "z", nom: "Z" }] }] }, null, "2026-12-04", {}).length, 0);
+  assert.equal(R.rappelTermine(cfg.sections[0], new Date(2026, 11, 4, 10, 59), "2026-12-04"), false);
+  assert.equal(R.rappelTermine(cfg.sections[0], new Date(2026, 11, 4, 11, 0), "2026-12-04"), true);
+  assert.equal(R.rappelTermine(cfg.sections[1], new Date(2026, 11, 4, 12, 0), "2026-12-04"), false);
+});
+
+test("mémo d'équipe : ce soir = aujourd'hui, demain = lendemain, vide refusé", () => {
+  assert.deepEqual(R.nouveauMemo(" Plus de sauce algérienne ", "Karim", "soir", "2026-12-04", 5),
+    { date: "2026-12-04", texte: "Plus de sauce algérienne", auteur: "Karim", cree: 5 });
+  assert.equal(R.nouveauMemo("x", "", "demain", "2026-12-31", 1).date, "2027-01-01");
+  assert.equal(R.nouveauMemo("x", "", "demain", "2026-12-31", 1).auteur, "Équipe");
+  assert.equal(R.nouveauMemo("   ", "K", "soir", "2026-12-04", 1), null);
+  const l = [{ date: "2026-12-04", texte: "b", cree: 2 }, { date: "2026-12-04", texte: "a", cree: 1 }, { date: "2026-12-04", texte: "c", cree: 3, supprime: true }];
+  assert.deepEqual(R.memosDuJour(l, "2026-12-04").map((m) => m.texte), ["a", "b"]);
+});

@@ -170,3 +170,22 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .choix-pole button { flex: 1; min-height: 50px; border-radius: 12px; border: 2px solid var(--cat); color: var(--cat); background: var(--carte); font-weight: 800; font-size: 17px; }
 .choix-pole button.active { background: var(--cat); color: #fff; }
 .choix-pole + .ajout { margin-top: 10px; }
+
+/* Ouverture en rappel : liste à relire, sans case à cocher */
+.zone h2 .sous-titre { display: block; margin-top: 2px; font-size: 15px; font-weight: 700; color: var(--brun-doux); }
+.carte.rappel { min-height: 56px; padding: 8px 14px 8px 26px; gap: 14px; }
+.carte.rappel .puce { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cat); }
+.carte.rappel .txt strong { font-size: 19px; font-weight: 700; }
+
+/* Bouton et fenêtre "Laisser un mot" */
+.btn-mot { display: flex; align-items: center; gap: 8px; padding: 14px 22px; min-height: 56px; border-radius: 14px; background: var(--brun); color: #fff; font-weight: 800; font-size: 17px; }
+.fenetre.mot { width: min(720px, 100%); max-height: 96vh; overflow: auto; }
+.fenetre.mot .etiq { margin: 14px 0 8px; }
+.prenoms.petits { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.prenoms.petits button { min-height: 56px; font-size: 18px; }
+.fenetre.mot .choix { grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+.fenetre.mot textarea { min-height: 110px; }
+.fenetre .actions { display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
+.fenetre .actions .annuler { margin-top: 0; }
+.memo p + p { margin-top: 6px; }
+.memo-prevu .auteur { font-size: 15px; margin-left: 6px; }

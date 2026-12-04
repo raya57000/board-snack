@@ -41,11 +41,13 @@
           "nom": "Vérifier la caisse et le fond de caisse",
           "cat": "Salle"
         }
-      ]
+      ],
+      "rappel": true,
+      "jusqua": "11:00"
     },
     {
       "id": "prepa",
-      "nom": "Prépa après-midi",
+      "nom": "Prép",
       "taches": [
         {
           "id": "p1",
@@ -101,7 +103,7 @@
     },
     {
       "id": "calme",
-      "nom": "Au calme",
+      "nom": "Tâches du jour",
       "hebdo": true,
       "taches": []
     },

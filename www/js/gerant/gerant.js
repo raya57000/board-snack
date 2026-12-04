@@ -59,7 +59,7 @@ function publierMemo() {
   const texte = racine.querySelector("#memo-txt").value.trim();
   const date = dateMemo();
   if (!texte || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { st.info = "Écris un message et choisis une date."; dessiner(); return; }
-  S.ecrire(`memos/${idUnique()}`, { date, texte, cree: Date.now() });
+  S.ecrire(`memos/${idUnique()}`, { date, texte, auteur: "Gérant", cree: Date.now() });
   st.brouillon = ""; st.info = "Mémo publié.";
   dessiner();
 }
@@ -76,7 +76,7 @@ function vueJour() {
   const prog = R.progression(taches, etat);
   const coches = etat.coches || {};
   const ign = etat.ignorees || {};
-  const blocs = (c.sections || []).map((s) => {
+  const blocs = (c.sections || []).filter((s) => !s.rappel).map((s) => {
     const l = taches.filter((t) => t.section === s.id);
     if (!l.length) return "";
     const f = l.filter((t) => coches[t.cle]).length;
@@ -117,7 +117,7 @@ function vueMemos() {
   const prevus = S.lister("memos").filter((m) => !m.supprime && m.date >= auj).sort((a, b) => (a.date === b.date ? a.cree - b.cree : a.date < b.date ? -1 : 1));
   const tag = (d) => (d === auj ? "Aujourd’hui" : d === dem ? "Demain" : dateCourte(d));
   return `<h1>Laisser un mémo</h1>
-    <p class="sous">Il s’affiche en haut de l’écran de l’équipe le jour choisi, puis disparaît.</p>
+    <p class="sous">Il s’affiche en haut de l’écran de l’équipe le jour choisi, puis disparaît. L’équipe peut aussi laisser des mots depuis la tablette : tu les vois ici et tu peux les supprimer.</p>
     <div class="deux-col memos-col">
       <div>
         <p class="etiq">Ton message</p>
@@ -132,7 +132,7 @@ function vueMemos() {
         <button class="plein" data-publier style="width:100%">Publier le mémo</button>
       </div>
       <div><p class="etiq">Mémos prévus</p>
-        ${prevus.map((m) => `<div class="memo-prevu"><div class="haut"><span class="tag">${esc(tag(m.date))}</span><button class="suppr" data-suppr="${esc(m.id)}">Supprimer</button></div><p>${esc(m.texte)}</p></div>`).join("") || `<p class="sous">Aucun mémo prévu.</p>`}
+        ${prevus.map((m) => `<div class="memo-prevu"><div class="haut"><span><span class="tag">${esc(tag(m.date))}</span> <b class="auteur">${esc(m.auteur || "Gérant")}</b></span><button class="suppr" data-suppr="${esc(m.id)}">Supprimer</button></div><p>${esc(m.texte)}</p></div>`).join("") || `<p class="sous">Aucun mémo prévu.</p>`}
       </div></div>`;
 }
 

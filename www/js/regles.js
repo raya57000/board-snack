@@ -59,7 +59,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   }
   for (const s of sections) {
     for (const t of s.taches || []) {
-      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false });
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel });
     }
   }
   if (sectionHebdo) {
@@ -86,7 +86,7 @@ export function calculerReports(config, planning, cleAujourdhui, etatVeille) {
   const coches = etatVeille.coches || {};
   const ignorees = etatVeille.ignorees || {};
   return hier
-    .filter((t) => !t.reportee && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
+    .filter((t) => !t.reportee && !t.rappel && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
     .map((t) => ({ cle: `rep.${t.cle}`, nom: t.nom, cat: t.cat, section: t.section, de: cleVeille }));
 }
 
@@ -114,11 +114,11 @@ export function ignorer(etat, cleTache) {
 
 // --- Progression ------------------------------------------------------
 
-// Tâches ignorées exclues du total.
+// Tâches ignorées et simples rappels (ex. ouverture) exclus du total.
 export function progression(taches, etat) {
   const ign = (etat && etat.ignorees) || {};
   const coches = (etat && etat.coches) || {};
-  const comptees = taches.filter((t) => !ign[t.cle]);
+  const comptees = taches.filter((t) => !ign[t.cle] && !t.rappel);
   const faites = comptees.filter((t) => coches[t.cle]).length;
   return { faites, total: comptees.length, fini: comptees.length > 0 && faites === comptees.length };
 }
@@ -127,5 +127,26 @@ export function progression(taches, etat) {
 
 // Un mémo n'est visible que le jour choisi : il disparaît d'office à la bascule suivante.
 export function memosDuJour(memos, cle) {
-  return (memos || []).filter((m) => m.date === cle);
+  return (memos || []).filter((m) => m.date === cle && !m.supprime).sort((a, b) => (a.cree || 0) - (b.cree || 0));
+}
+
+// --- Rappels ---
+
+// Une section "rappel" (ex. ouverture) est une liste à relire, sans coche.
+// Elle est considérée comme terminée à partir de son heure limite (ex. 11:00) du jour en cours.
+export function rappelTermine(section, maintenant, cleDuJour) {
+  if (!section || !section.rappel) return false;
+  if (dateVersCle(maintenant) !== cleDuJour) return true; // après minuit avec une bascule plus tardive
+  const min = maintenant.getHours() * 60 + maintenant.getMinutes();
+  return min >= minutes(section.jusqua || "11:00");
+}
+
+// --- Mémos d'équipe ---
+
+// Nouveau mémo : pour "ce soir" (le jour en cours) ou "demain". Texte nettoyé et limité.
+export function nouveauMemo(texte, auteur, pour, cleDuJour, cree) {
+  const t = String(texte || "").trim().slice(0, 280);
+  if (!t) return null;
+  const date = pour === "demain" ? decalerCle(cleDuJour, 1) : cleDuJour;
+  return { date, texte: t, auteur: String(auteur || "").trim() || "Équipe", cree };
 }
