@@ -59,6 +59,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   }
   for (const s of sections) {
     for (const t of s.taches || []) {
+      if (Array.isArray(t.jours) && !t.jours.includes(jourSemaine(cle))) continue; // tâche d'un jour précis (ex. ménage du lundi)
       liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "", quantite: t.quantite || "" });
     }
   }

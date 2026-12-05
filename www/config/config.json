@@ -1,9 +1,19 @@
 {
   "equipe": [
-    "Sarah",
-    "Karim",
+    "Alan",
+    "Youssef",
+    "Abbas",
+    "Khady",
+    "Aminata",
+    "Zahid",
+    "Massaman",
+    "Zahra",
     "Inès",
-    "Yanis"
+    "Malak",
+    "Alexandre",
+    "Mohamed",
+    "Allan",
+    "Eddy"
   ],
   "bascule": "06:00",
   "categories": {
@@ -50,96 +60,176 @@
       "nom": "Prép",
       "taches": [
         {
-          "id": "p1",
-          "nom": "Couper la salade",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p2",
-          "nom": "Couper les tomates",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p3",
-          "nom": "Émincer les oignons",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p4",
-          "nom": "Préparer les sauces",
+          "id": "hotte",
+          "nom": "Nettoyer la hotte",
           "cat": "Cuisine",
-          "avant": "17:30"
+          "avant": "11:00"
         },
         {
-          "id": "p5",
-          "nom": "Remplir les bacs de viande",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p6",
-          "nom": "Réapprovisionner les buns",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p7",
-          "nom": "Ranger les emballages",
-          "cat": "Salle"
-        },
-        {
-          "id": "p8",
-          "nom": "Remplir le frigo boissons",
-          "cat": "Salle",
-          "avant": "17:30"
-        },
-        {
-          "id": "p9",
-          "nom": "Vérifier les stocks",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "p10",
-          "nom": "Sortir les poubelles",
+          "id": "poulet",
+          "nom": "Préparer le poulet",
           "cat": "Cuisine",
-          "avant": "15:00"
+          "consigne": "Hygiène : séparer le cru et le prêt à consommer",
+          "avant": "11:00"
+        },
+        {
+          "id": "bainmarie",
+          "nom": "Vidanger le bain-marie et le mettre en chauffe",
+          "cat": "Cuisine",
+          "consigne": "Réglage 5",
+          "avant": "11:00"
+        },
+        {
+          "id": "bainmarie2",
+          "nom": "Passer le bain-marie sur 2",
+          "cat": "Cuisine",
+          "consigne": "Quand la sauce Raya est chaude",
+          "avant": "11:00"
+        },
+        {
+          "id": "pains",
+          "nom": "Préparer les pains à burger",
+          "cat": "Cuisine",
+          "consigne": "Les ouvrir à l’avance, sur l’étagère prévue",
+          "avant": "11:00"
+        },
+        {
+          "id": "steaks",
+          "nom": "Steaks en décongélation",
+          "cat": "Cuisine",
+          "consigne": "Minimum 4 bacs · étiquetés et datés",
+          "avant": "11:00"
+        },
+        {
+          "id": "bacon",
+          "nom": "Bacon en décongélation",
+          "cat": "Cuisine",
+          "consigne": "Toujours 4 bacs · étiquetés et datés",
+          "avant": "11:00"
+        },
+        {
+          "id": "broch-poulet",
+          "nom": "Brochettes de poulet en décongélation",
+          "cat": "Cuisine",
+          "consigne": "Toujours 1 boîte · étiquetée et datée",
+          "avant": "11:00"
+        },
+        {
+          "id": "broch-boeuf",
+          "nom": "Brochettes de bœuf en décongélation",
+          "cat": "Cuisine",
+          "consigne": "Toujours 1 boîte · étiquetée et datée",
+          "avant": "11:00"
+        },
+        {
+          "id": "poutines",
+          "nom": "Vérifier et compléter les poutines",
+          "cat": "Cuisine",
+          "avant": "11:00"
+        },
+        {
+          "id": "boites-burgers",
+          "nom": "Réapprovisionner les boîtes à burgers",
+          "cat": "Cuisine",
+          "avant": "11:00"
+        },
+        {
+          "id": "boites-frites",
+          "nom": "Réapprovisionner les boîtes à frites",
+          "cat": "Cuisine",
+          "avant": "11:00"
+        },
+        {
+          "id": "papier",
+          "nom": "Remplir le distributeur de papier",
+          "cat": "Cuisine",
+          "consigne": "La clé est dans l’armoire rouge",
+          "avant": "11:00"
+        },
+        {
+          "id": "bobines",
+          "nom": "Bobines de papier d’avance",
+          "cat": "Cuisine",
+          "consigne": "Toujours en avoir prêtes à installer",
+          "avant": "11:00"
+        },
+        {
+          "id": "tour",
+          "nom": "Faire le tour du poste",
+          "cat": "Cuisine",
+          "consigne": "Compléter tout ce qui manque avant le service",
+          "avant": "11:00"
         }
-      ]
+      ],
+      "consignes": "À faire avant le service. TOUT doit toujours être daté : sauces, préparations, bacs et produits en décongélation."
     },
     {
       "id": "miseenplace",
       "nom": "Mise en place",
       "taches": [
         {
-          "id": "dyna",
-          "nom": "Sauce dynamite",
-          "quantite": "20 biberons",
+          "id": "burger",
+          "nom": "Sauce burger",
+          "quantite": "3 ouvertes d’avance",
           "cat": "Cuisine"
         },
         {
-          "id": "verte",
-          "nom": "Sauce verte",
-          "quantite": "2 biberons",
+          "id": "smokey",
+          "nom": "Sauce Smokey",
+          "quantite": "4 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "cheddar",
+          "nom": "Sauce Cheddar",
+          "quantite": "3",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "dyna",
+          "nom": "Sauce Dyna",
+          "quantite": "20",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "raya",
+          "nom": "Sauce Raya",
+          "quantite": "le plus de bacs possible",
           "cat": "Cuisine"
         },
         {
           "id": "sucree",
           "nom": "Sauce sucrée",
-          "quantite": "5 biberons",
+          "quantite": "5",
           "cat": "Cuisine"
         },
         {
-          "id": "cheddar",
-          "nom": "Sauce cheddar",
-          "quantite": "3 biberons",
+          "id": "verte",
+          "nom": "Sauce verte",
+          "quantite": "2",
           "cat": "Cuisine"
         },
         {
-          "id": "burger",
-          "nom": "Sauces burger ouvertes d’avance",
-          "quantite": "3",
+          "id": "epices",
+          "nom": "Épices frites",
+          "quantite": "2",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "huile",
+          "nom": "Huile",
+          "quantite": "2 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "oignons-bacon",
+          "nom": "Oignons & bacon",
+          "quantite": "1 bac d’avance",
           "cat": "Cuisine"
         }
       ],
-      "soir": "21:00"
+      "soir": "21:00",
+      "consignes": "Biberons et bacs toujours datés."
     },
     {
       "id": "calme",
@@ -210,43 +300,206 @@
       "nuit": true,
       "de": "00:30",
       "a": "06:00",
-      "consignes": "Commencer par la cuisine, finir par la salle. Produits d'entretien dans le placard sous l'évier. Fermer la porte de service à clé en partant.",
+      "consignes": "Cocher chaque tâche une fois terminée. Avant de nettoyer : appareils chauds sécurisés et refroidis. Bons produits et bons dosages, respecter le temps de contact, ne jamais mélanger les produits. Désinfecter poignées, boutons et zones de contact. Vérifier angles, dessous et derrière les équipements : aucune graisse ni déchet. Nettoyer siphons et évacuations selon le planning. Une anomalie ou une tâche impossible : laisser un mot au responsable.",
       "taches": [
         {
-          "id": "n1",
-          "nom": "Dégraisser la hotte et les filtres",
+          "id": "q1",
+          "nom": "Filtrer l’huile et contrôler sa qualité",
           "cat": "Cuisine",
-          "consigne": "Filtres au lave-vaisselle, hotte au dégraissant"
+          "consigne": "Selon la procédure de l’établissement"
         },
         {
-          "id": "n2",
-          "nom": "Nettoyer friteuses et plancha (extérieur)",
+          "id": "q2",
+          "nom": "Nettoyer la friteuse et ses surfaces extérieures",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "q3",
+          "nom": "Nettoyer le passe-burger",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "q4",
+          "nom": "Nettoyer les portes des frigos",
           "cat": "Cuisine",
-          "consigne": "Machines froides uniquement"
+          "consigne": "Y compris celles du soubassement"
         },
         {
-          "id": "n3",
-          "nom": "Laver le sol de la cuisine",
+          "id": "q5",
+          "nom": "Nettoyer la grille de la hotte",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "q6",
+          "nom": "Vider et nettoyer le bac de récupération de la plancha",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "q7",
+          "nom": "Balayer sous les plans de travail",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "lu1",
+          "nom": "Nettoyer l’intérieur de la hotte",
           "cat": "Cuisine",
-          "consigne": "Déplacer les poubelles, passer sous les meubles"
+          "consigne": "Lundi · selon la procédure, après refroidissement",
+          "jours": [
+            1
+          ]
         },
         {
-          "id": "n4",
-          "nom": "Nettoyer tables et chaises",
-          "cat": "Salle",
-          "consigne": "Dessus et dessous des tables"
+          "id": "lu2",
+          "nom": "Nettoyer l’arrière du réfrigérateur",
+          "cat": "Cuisine",
+          "consigne": "Lundi · retirer poussières et débris accessibles",
+          "jours": [
+            1
+          ]
         },
         {
-          "id": "n5",
-          "nom": "Laver le sol de la salle",
-          "cat": "Salle",
-          "consigne": "Chaises retournées sur les tables"
+          "id": "ma1",
+          "nom": "Nettoyer toutes les étagères de la cuisine et de la plonge",
+          "cat": "Cuisine",
+          "consigne": "Mardi",
+          "jours": [
+            2
+          ]
         },
         {
-          "id": "n6",
-          "nom": "Nettoyer les toilettes",
-          "cat": "Salle",
-          "consigne": "Recharger papier et savon"
+          "id": "ma2",
+          "nom": "Nettoyer le bas des plans de travail",
+          "cat": "Cuisine",
+          "consigne": "Mardi",
+          "jours": [
+            2
+          ]
+        },
+        {
+          "id": "ma3",
+          "nom": "Nettoyer l’intérieur des réfrigérateurs",
+          "cat": "Cuisine",
+          "consigne": "Mardi · produits protégés et remis au froid rapidement",
+          "jours": [
+            2
+          ]
+        },
+        {
+          "id": "me1",
+          "nom": "Nettoyer la salamandre",
+          "cat": "Cuisine",
+          "consigne": "Mercredi",
+          "jours": [
+            3
+          ]
+        },
+        {
+          "id": "me2",
+          "nom": "Nettoyer les étagères de la cuisine",
+          "cat": "Cuisine",
+          "consigne": "Mercredi",
+          "jours": [
+            3
+          ]
+        },
+        {
+          "id": "me3",
+          "nom": "Nettoyer le micro-ondes",
+          "cat": "Cuisine",
+          "consigne": "Mercredi · intérieur et extérieur",
+          "jours": [
+            3
+          ]
+        },
+        {
+          "id": "je1",
+          "nom": "Nettoyer les revêtements inox des murs et les plinthes",
+          "cat": "Cuisine",
+          "consigne": "Jeudi",
+          "jours": [
+            4
+          ]
+        },
+        {
+          "id": "je2",
+          "nom": "Nettoyer entièrement la rizière / le cuiseur à riz",
+          "cat": "Cuisine",
+          "consigne": "Jeudi",
+          "jours": [
+            4
+          ]
+        },
+        {
+          "id": "ve1",
+          "nom": "Nettoyer sous les îlots centraux",
+          "cat": "Cuisine",
+          "consigne": "Vendredi",
+          "jours": [
+            5
+          ]
+        },
+        {
+          "id": "ve2",
+          "nom": "Laver et désinfecter les poubelles",
+          "cat": "Cuisine",
+          "consigne": "Vendredi",
+          "jours": [
+            5
+          ]
+        },
+        {
+          "id": "ve3",
+          "nom": "Nettoyer le garage / la zone de stockage extérieure",
+          "cat": "Cuisine",
+          "consigne": "Vendredi",
+          "jours": [
+            5
+          ]
+        },
+        {
+          "id": "sa1",
+          "nom": "Nettoyer les étagères de la plonge",
+          "cat": "Cuisine",
+          "consigne": "Samedi",
+          "jours": [
+            6
+          ]
+        },
+        {
+          "id": "sa2",
+          "nom": "Nettoyer l’intérieur des réfrigérateurs",
+          "cat": "Cuisine",
+          "consigne": "Samedi",
+          "jours": [
+            6
+          ]
+        },
+        {
+          "id": "sa3",
+          "nom": "Nettoyer sous le plan de travail de la plonge",
+          "cat": "Cuisine",
+          "consigne": "Samedi",
+          "jours": [
+            6
+          ]
+        },
+        {
+          "id": "di1",
+          "nom": "Nettoyer complètement la friteuse",
+          "cat": "Cuisine",
+          "consigne": "Dimanche · cuve, éléments accessibles et extérieur, selon procédure",
+          "jours": [
+            7
+          ]
+        },
+        {
+          "id": "di2",
+          "nom": "Nettoyer derrière et autour de la friteuse et de la plancha",
+          "cat": "Cuisine",
+          "consigne": "Dimanche",
+          "jours": [
+            7
+          ]
         }
       ]
     }

@@ -50,7 +50,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 /* Colonnes par pôle : Cuisine | Salle, séparées d'un coup d'œil par leur bandeau de couleur */
 .colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.colonnes.n1 { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.colonnes.n1 { grid-template-columns: minmax(0, 1fr); }
+.colonnes.n1 .colonne { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; }
+.colonnes.n1 .bandeau { grid-column: 1 / -1; }
 .colonnes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .colonne { display: grid; gap: 10px; padding: 0 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--cat) 9%, transparent); }
 .bandeau { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; border-radius: 16px 16px 0 0; background: var(--cat); color: #fff; font-size: 21px; font-weight: 800; letter-spacing: .01em; }

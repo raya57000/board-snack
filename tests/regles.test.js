@@ -194,3 +194,11 @@ test("FAQ : recherche sans accents, tous les mots", () => {
   assert.equal(R.chercherFaq(f, "").length, 2);
   assert.equal(R.chercherFaq(f, "pizza").length, 0);
 });
+
+test("tâche d'un jour précis : seulement ce jour-là (nuit de lundi = lundi avec bascule à 6h)", () => {
+  const cfg = { bascule: "06:00", sections: [{ id: "menage", nuit: true, taches: [{ id: "q", nom: "Quotidien" }, { id: "l", nom: "Hotte intérieur", jours: [1] }] }] };
+  const lundi = R.cleJour(new Date(2026, 11, 8, 1, 30), "06:00"); // mardi 1h30 -> lundi
+  assert.equal(lundi, "2026-12-07");
+  assert.deepEqual(R.tachesDuJour(cfg, null, lundi, {}).map((x) => x.nom), ["Quotidien", "Hotte intérieur"]);
+  assert.deepEqual(R.tachesDuJour(cfg, null, "2026-12-08", {}).map((x) => x.nom), ["Quotidien"]);
+});

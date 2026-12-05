@@ -42,7 +42,7 @@ function tic() {
   if (m !== st.minute && !st.fenetre) {
     const avant = rappelsFinis();
     st.minute = m;
-    if (avant !== st.rappels) { if (st.rappels !== undefined) st.section = null; st.rappels = avant; }
+    if (avant !== st.rappels) { st.section = null; st.rappels = avant; } // ouverture finie à 11h, début ou fin du ménage de nuit
     dessiner();
   }
 }
@@ -67,6 +67,7 @@ function verifierJour() {
   st.cle = cle;
   st.etat = etat;
   st.section = null;
+  st.rappels = rappelsFinis(); // état de départ : la prochaine bascule (11h, 0h30, 6h) ramènera sur le bon onglet
   st.fenetre = null;
   dessiner();
 }
@@ -184,7 +185,7 @@ function dessiner() {
     const nuitEnCours = sections.find((s) => R.nuitActive(s, maintenant));
     const rappelEnCours = sections.find((s) => s.rappel && !rappelFini(s) && visibles(s.id).length);
     const pasFinie = sections.find((s) => !s.rappel && !s.type && !s.nuit && visibles(s.id).some((t) => !coches[t.cle]));
-    st.section = (nuitEnCours || rappelEnCours || pasFinie || sections.find((s) => !s.rappel) || sections[0] || {}).id;
+    st.section = (nuitEnCours || pasFinie || rappelEnCours || sections.find((s) => !s.rappel) || sections[0] || {}).id;
   }
   const sec = sections.find((s) => s.id === st.section) || {};
 
@@ -216,7 +217,7 @@ function dessiner() {
     sousTitre = "Touchez une case pour noter la température";
   } else {
     const soir = R.modeSoir(sec, maintenant, st.cle);
-    contenu = (sec.nuit && sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
+    contenu = (sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
     if (sec.soir) sousTitre = soir ? "Pour demain : soirée calme ? Recomplétez ce qui manque et cochez." : `À faire cet après-midi · à partir de ${esc(h(sec.soir))}, on recomplète pour demain`;
     if (sec.nuit) sousTitre = `Affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
     if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
@@ -281,11 +282,9 @@ function vueTaches(c, sec, liste, coches, horaire, soir = false) {
     const q = t.quantite ? `${t.quantite} · ` : "";
     const detail = soir ? (fait ? `${q}Recomplété par ${fait.par} · ${fait.heure}` : `${q}${aprem ? `fait à ${aprem.heure} par ${aprem.par} · à vérifier` : "pas fait cet après-midi"}`)
       : fait ? `${q}Fait par ${fait.par} · ${fait.heure}`
-      : t.quantite ? `${t.quantite}`
-      : hr === "retard" ? `En retard · prévu avant ${h(t.avant)}`
-      : t.avant ? `À faire avant ${h(t.avant)}`
-      : t.consigne ? t.consigne
-      : t.reportee ? "Reportée d’hier" : "À faire";
+      : [t.quantite, t.consigne,
+          hr === "retard" ? `En retard · prévu avant ${h(t.avant)}` : t.avant ? `avant ${h(t.avant)}` : "",
+          t.reportee ? "Reportée d’hier" : ""].filter(Boolean).join(" · ") || "À faire";
     return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
         <button class="tap" data-tache="${esc(cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
           <span class="rond">${fait ? COCHE : ""}</span>
