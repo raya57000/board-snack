@@ -58,7 +58,7 @@
     {
       "id": "miseenplace",
       "nom": "Mise en place",
-      "soir": "21:00",
+      "soir": "19:00",
       "taches": [
         {
           "id": "hotte",
@@ -351,32 +351,67 @@
   ],
   "releves": [
     {
-      "id": "frigo-cuisine",
-      "nom": "Frigo cuisine",
+      "id": "frigo-poulet",
+      "nom": "Frigo à poulet",
       "cat": "Cuisine",
       "min": 0,
       "max": 4
     },
     {
-      "id": "frigo-viande",
-      "nom": "Frigo viande",
+      "id": "frigo-2",
+      "nom": "Frigo 2",
       "cat": "Cuisine",
       "min": 0,
-      "max": 3
+      "max": 4
     },
     {
-      "id": "congelateur",
-      "nom": "Congélateur",
+      "id": "congel-frites",
+      "nom": "Congélateur frites",
       "cat": "Cuisine",
-      "min": -25,
+      "min": -30,
       "max": -18
     },
     {
+      "id": "congel-2",
+      "nom": "Congélateur 2",
+      "cat": "Cuisine",
+      "min": -30,
+      "max": -18
+    },
+    {
+      "id": "saladette",
+      "nom": "Saladette",
+      "cat": "Cuisine",
+      "min": 0,
+      "max": 4
+    },
+    {
+      "id": "soubassement",
+      "nom": "Soubassement",
+      "cat": "Cuisine",
+      "min": 0,
+      "max": 4
+    },
+    {
+      "id": "frigo-plonge",
+      "nom": "Frigo plonge",
+      "cat": "Cuisine",
+      "min": 0,
+      "max": 4
+    },
+    {
       "id": "frigo-boissons",
-      "nom": "Frigo boissons",
+      "nom": "Frigo à boissons",
       "cat": "Salle",
       "min": 0,
       "max": 8
+    },
+    {
+      "id": "vitrine-dessert",
+      "nom": "Vitrine à dessert",
+      "cat": "Salle",
+      "min": 0,
+      "max": 4
     }
   ]
 }

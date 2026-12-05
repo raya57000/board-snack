@@ -181,7 +181,8 @@ function dessiner() {
   const horaire = (t, fait) => R.etatHoraire(t, maintenant, st.cle, fait);
 
   // Onglets visibles : le ménage de nuit n'apparaît que pendant la nuit (de minuit à 6h).
-  const visiblesNav = sections.filter((s) => !s.nuit || R.nuitActive(s, maintenant));
+  // L'ouverture disparaît une fois son heure passée (11h).
+  const visiblesNav = sections.filter((s) => (!s.nuit || R.nuitActive(s, maintenant)) && !(s.rappel && s.jusqua && rappelFini(s)));
   const DEMAIN = "__demain"; // vue spéciale ouverte par le bandeau bleu du soir
   const secSoir = sections.find((s) => R.modeSoir(s, maintenant, st.cle));
   if (st.section === DEMAIN && !secSoir) st.section = null;
