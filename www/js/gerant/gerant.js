@@ -106,22 +106,25 @@ function vueBilan() {
       <div><h2>Pas fait</h2>${pasFait}${b.ignorees.length ? `<h2 class="espace">Ignorées</h2>${b.ignorees.map((t) => `<div class="recap ign"><span>${esc(t.nom)}</span><span>${esc(nomSec(t.section))}</span></div>`).join("")}` : ""}</div>
       <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
         ${b.menage.total ? `<h2 class="espace">Ménage de nuit : ${b.menage.faites}/${b.menage.total}</h2>${b.menage.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>pas fait</span></div>`).join("") || `<p class="sous">Tout est fait.</p>`}` : ""}
-        ${st.decalage === 0 ? vueStocksResume() : ""}
+        ${vueMiseEnPlace(c, cle, etat)}
         <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
     </div>`;
 }
 
-// Mise en place : ce qu'il faut refaire, d'après le dernier comptage de l'équipe
-function vueStocksResume() {
-  const produits = (config() || {}).miseEnPlace || [];
-  if (!produits.length) return "";
-  const lignes = produits.map((p) => {
-    const s = S.lire(`stocks/${p.id}`);
-    const e = R.etatStock(p, s);
-    const txt = e.etat === "inconnu" ? "pas compté" : e.aRefaire ? `à refaire ${e.aRefaire} (reste ${s.quantite}/${p.objectif})` : "complet";
-    return `<div class="recap ${e.etat === "ok" ? "faite" : e.etat === "vide" || e.etat === "bas" ? "rouge" : ""}"><span>${esc(p.nom)}</span><span>${esc(txt)}</span></div>`;
+// Mise en place : faite l'après-midi ? recomplétée le soir pour demain ?
+function vueMiseEnPlace(c, cle, etat) {
+  const sec = (c.sections || []).find((x) => x.soir);
+  if (!sec) return "";
+  const l = R.tachesDuJour(c, planning(), cle, etat).filter((t) => t.section === sec.id);
+  if (!l.length) return "";
+  const coches = etat.coches || {};
+  const p = R.pourDemain(l, etat);
+  const lignes = l.map((t) => {
+    const a = coches[t.cle], sr = coches[R.cleSoir(t.cle)];
+    const txt = `${a ? `fait ${a.heure}` : "pas fait"} · ${sr ? `recomplété ${sr.heure} (${sr.par})` : "pas recomplété"}`;
+    return `<div class="recap ${sr ? "faite" : ""}"><span>${esc(t.nom)}${t.quantite ? ` <small class="sous">${esc(t.quantite)}</small>` : ""}</span><span>${esc(txt)}</span></div>`;
   }).join("");
-  return `<h2 class="espace">Mise en place</h2>${lignes}`;
+  return `<h2 class="espace">Mise en place pour demain : ${p.faites}/${p.total}</h2>${lignes}`;
 }
 
 // --- Liste de courses ("Il manque…") ---

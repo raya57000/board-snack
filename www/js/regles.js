@@ -59,7 +59,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   }
   for (const s of sections) {
     for (const t of s.taches || []) {
-      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "" });
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "", quantite: t.quantite || "" });
     }
   }
   if (sectionHebdo) {
@@ -256,16 +256,19 @@ export function nuitActive(section, maintenant) {
   return de <= a ? min >= de && min < a : min >= de || min < a; // gère aussi une plage qui passe minuit
 }
 
-// --- Mise en place : stocks de préparations d'avance (ex. 20 biberons de sauce) ---
+// --- Mise en place : faite l'après-midi, recomplétée le soir pour le lendemain ---
 
-// reste = quantité notée par l'équipe ; renvoie ce qu'il faut refaire et l'état ("ok", "bas", "vide", "inconnu").
-export function etatStock(produit, stock) {
-  const objectif = Number(produit.objectif) || 0;
-  if (!stock || typeof stock.quantite !== "number") return { aRefaire: null, etat: "inconnu" };
-  const q = stock.quantite;
-  const aRefaire = Math.max(0, objectif - q);
-  const etat = q >= objectif ? "ok" : q <= 0 ? "vide" : q <= objectif / 2 ? "bas" : "moyen";
-  return { aRefaire, etat };
+// À partir de l'heure "soir" de la section (ex. 21:00), et après minuit, on passe en mode "pour demain".
+export function modeSoir(section, maintenant, cleDuJour) {
+  if (!section || !section.soir) return false;
+  if (dateVersCle(maintenant) !== cleDuJour) return true;
+  return maintenant.getHours() * 60 + maintenant.getMinutes() >= minutes(section.soir);
+}
+// Clé de la coche du soir pour une tâche de mise en place (ne compte pas dans la progression : c'est du bonus).
+export const cleSoir = (cleTache) => `${cleTache}.soir`;
+export function pourDemain(taches, etat) {
+  const coches = (etat && etat.coches) || {};
+  return { faites: taches.filter((t) => coches[cleSoir(t.cle)]).length, total: taches.length };
 }
 
 // --- FAQ ---

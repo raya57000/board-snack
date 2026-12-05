@@ -190,21 +190,18 @@ function dessiner() {
 
   const boutonsSections = sections.map((s) => {
     let ok, droite, alerte = false;
-    if (s.type === "stocks") {
-      const etats = (c.miseEnPlace || []).map((p) => R.etatStock(p, S.lire(`stocks/${p.id}`)));
-      const aFaire = etats.filter((e) => e.aRefaire > 0).length;
-      ok = etats.length > 0 && etats.every((e) => e.etat === "ok");
-      droite = ok ? "OK" : aFaire ? `${aFaire} à refaire` : "à compter";
-      alerte = etats.some((e) => e.etat === "vide");
-    } else if (s.type === "releves") {
+    if (s.type === "releves") {
       const f = releves.filter((r) => saisis[r.cle]).length;
       ok = releves.length > 0 && f === releves.length;
       alerte = releves.some((r) => horaire(r, saisis[r.cle]) === "retard" || (saisis[r.cle] && R.horsNorme(saisis[r.cle].valeur, r)));
       droite = ok ? "OK" : `${f}/${releves.length}`;
     } else {
       const l = visibles(s.id);
-      const f = l.filter((t) => coches[t.cle]).length;
+      const soir = R.modeSoir(s, maintenant, st.cle);
+      const f = l.filter((t) => coches[soir ? R.cleSoir(t.cle) : t.cle]).length;
       ok = s.rappel ? rappelFini(s) : l.length > 0 && f === l.length;
+      if (soir) { droite = ok ? "OK" : `Demain ${f}/${l.length}`; const cls = s.id === st.section ? "active" : ok ? "ok" : "soir";
+        return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(s.nom || "")}</span><span>${droite}</span></button>`; }
       alerte = !s.rappel && l.some((t) => horaire(t, coches[t.cle]) === "retard");
       droite = ok ? "OK" : s.rappel ? "Rappel" : `${f}/${l.length}`;
     }
@@ -217,11 +214,10 @@ function dessiner() {
   if (sec.type === "releves") {
     contenu = vueReleves(c, releves, saisis, horaire);
     sousTitre = "Touchez une case pour noter la température";
-  } else if (sec.type === "stocks") {
-    contenu = vueStocks(c);
-    sousTitre = "Comptez ce qu’il reste : l’appli dit combien en refaire";
   } else {
-    contenu = (sec.nuit && sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire);
+    const soir = R.modeSoir(sec, maintenant, st.cle);
+    contenu = (sec.nuit && sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
+    if (sec.soir) sousTitre = soir ? "Pour demain : soirée calme ? Recomplétez ce qui manque et cochez." : `À faire cet après-midi · à partir de ${esc(h(sec.soir))}, on recomplète pour demain`;
     if (sec.nuit) sousTitre = `Affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
     if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
   }
@@ -245,6 +241,7 @@ function dessiner() {
       </div>
     </header>
     ${prog.fini ? `<div class="bravo">Bravo l’équipe, tout est fait pour aujourd’hui !</div>` : ""}
+    ${rappelSoir(c, sections, visibles, coches, maintenant)}
     ${memosJour.length ? `<div class="memo">${memosJour.map((m) => `<p><b>${esc(m.auteur || "Gérant")}</b>${esc(m.texte)}</p>`).join("")}</div>` : ""}
     <div class="corps">
       <nav>
@@ -261,20 +258,36 @@ function dessiner() {
   ${fenetre(c)}`;
 }
 
+// Le soir, si la mise en place pour demain n'est pas finie : un bandeau de rappel qui ouvre l'onglet.
+function rappelSoir(c, sections, visibles, coches, maintenant) {
+  if (sections.some((s) => R.nuitActive(s, maintenant))) return "";
+  const s = sections.find((x) => R.modeSoir(x, maintenant, st.cle));
+  if (!s || s.id === st.section) return "";
+  const l = visibles(s.id);
+  const p = R.pourDemain(l, { coches });
+  if (!l.length || p.faites === p.total) return "";
+  return `<button class="rappel-soir" data-section="${esc(s.id)}"><b>Soirée calme ?</b> Recomplète la ${esc((s.nom || "").toLowerCase())} pour demain · ${p.faites}/${p.total}<span>Voir →</span></button>`;
+}
+
 // Tâches d'une partie, en colonnes par pôle (Cuisine | Salle). À faire en haut, faites en bas.
-function vueTaches(c, sec, liste, coches, horaire) {
+function vueTaches(c, sec, liste, coches, horaire, soir = false) {
   const cats = c.categories || {};
   const carte = (t) => {
     if (t.rappel) return `<div class="carte rappel" style="--cat:${esc(couleurCat(c, t.cat))}"><span class="puce"></span><span class="txt"><strong>${esc(t.nom)}</strong></span></div>`;
-    const fait = coches[t.cle];
-    const hr = horaire(t, fait);
-    const detail = fait ? `Fait par ${fait.par} · ${fait.heure}`
+    const cle = soir ? R.cleSoir(t.cle) : t.cle;
+    const fait = coches[cle];
+    const hr = soir ? "" : horaire(t, fait);
+    const aprem = coches[t.cle];
+    const q = t.quantite ? `${t.quantite} · ` : "";
+    const detail = soir ? (fait ? `${q}Recomplété par ${fait.par} · ${fait.heure}` : `${q}${aprem ? `fait à ${aprem.heure} par ${aprem.par} · à vérifier` : "pas fait cet après-midi"}`)
+      : fait ? `${q}Fait par ${fait.par} · ${fait.heure}`
+      : t.quantite ? `${t.quantite}`
       : hr === "retard" ? `En retard · prévu avant ${h(t.avant)}`
       : t.avant ? `À faire avant ${h(t.avant)}`
       : t.consigne ? t.consigne
       : t.reportee ? "Reportée d’hier" : "À faire";
     return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
-        <button class="tap" data-tache="${esc(t.cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
+        <button class="tap" data-tache="${esc(cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
           <span class="rond">${fait ? COCHE : ""}</span>
           <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(detail)}</small></span>
         </button>
@@ -284,8 +297,9 @@ function vueTaches(c, sec, liste, coches, horaire) {
   const poles = [...Object.keys(cats), ""].filter((cat) => liste.some((t) => (cat ? t.cat === cat : !(t.cat in cats))));
   if (!poles.length) return `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`;
   const colonnes = poles.map((cat) => {
-    const l = R.trierColonne(liste.filter((t) => (cat ? t.cat === cat : !(t.cat in cats))), { coches });
-    const f = l.filter((t) => coches[t.cle]).length;
+    const vues = soir ? Object.fromEntries(liste.map((t) => [t.cle, coches[R.cleSoir(t.cle)]]).filter((x) => x[1])) : coches;
+    const l = R.trierColonne(liste.filter((t) => (cat ? t.cat === cat : !(t.cat in cats))), { coches: vues });
+    const f = l.filter((t) => vues[t.cle]).length;
     const compte = sec.rappel ? "" : f === l.length ? "Terminé" : `${f}/${l.length}`;
     return `<div class="colonne" style="--cat:${esc(couleurCat(c, cat))}">
       <div class="bandeau"><span>${esc(cat || "Autres")}</span><span>${compte}</span></div>
@@ -314,35 +328,6 @@ function vueReleves(c, releves, saisis, horaire) {
     return `<div class="ligne-temp" style="--cat:${esc(couleurCat(c, a.cat))}"><div class="appareil"><strong>${esc(a.nom)}</strong><small>Normal : ${esc(norme)}</small></div>${cases}</div>`;
   }).join("");
   return `<div class="releves">${lignes}</div>`;
-}
-
-// Mise en place : un produit = objectif, ce qu'il reste, ce qu'il faut refaire.
-function vueStocks(c) {
-  const produits = c.miseEnPlace || [];
-  if (!produits.length) return `<p class="vide">Aucun produit de mise en place.</p>`;
-  return `<div class="stocks">${produits.map((p) => {
-    const s = S.lire(`stocks/${p.id}`);
-    const e = R.etatStock(p, s);
-    const unite = p.unite || "";
-    const reste = e.etat === "inconnu" ? "Pas encore compté" : `Reste ${s.quantite} / ${p.objectif} ${unite}`;
-    const action = e.etat === "inconnu" ? "À compter" : e.aRefaire > 0 ? `À refaire : ${e.aRefaire}` : "Complet";
-    return `<div class="stock st-${e.etat}" style="--cat:${esc(couleurCat(c, p.cat))}">
-      <div class="stock-txt"><strong>${esc(p.nom)}</strong><small>${esc(reste)}${s && s.par ? ` · ${esc(s.par)} ${esc(s.heure)}` : ""}</small></div>
-      <div class="stock-action">${esc(action)}</div>
-      <div class="stock-btn"><button data-compter="${esc(p.id)}">Compter</button><button class="plein" data-complet="${esc(p.id)}">C’est complet</button></div>
-    </div>`;
-  }).join("")}</div>`;
-}
-function ouvrirCompte(id) { avecPrenom(() => { st.fenetre = { type: "stock", id, saisie: "", erreur: "" }; dessiner(); }); }
-function noterStock(id, quantite) {
-  avecPrenom((par) => { st.fenetre = null; S.ecrire(`stocks/${id}`, { quantite, par, heure: heureCourte(), quand: Date.now() }); dessiner(); });
-}
-function toucheStock(t) {
-  const f = st.fenetre;
-  if (t === "efface") f.saisie = f.saisie.slice(0, -1);
-  else if (t === "valider") { if (f.saisie === "") { f.erreur = "Tape le nombre qu’il reste."; } else { noterStock(f.id, Number(f.saisie)); return; } }
-  else if (f.saisie.length < 3) f.saisie = (f.saisie === "0" ? "" : f.saisie) + t;
-  dessiner();
 }
 
 // FAQ : recherche + questions dépliables, regroupées par thème.
@@ -387,17 +372,6 @@ function fenetre(c) {
       <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-manque>Ajouter à la liste</button></div></div></div>`;
   }
   if (f.type === "faq") return vueFaq();
-  if (f.type === "stock") {
-    const p = (c.miseEnPlace || []).find((x) => x.id === f.id) || {};
-    const touches = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "efface", "0", "valider"];
-    const lib = { efface: "⌫", valider: "OK" };
-    return `<div class="voile"><div class="fenetre pave"><h3>${esc(p.nom || "")}</h3>
-      <p class="sous">Combien il en reste ? (objectif ${esc(p.objectif)} ${esc(p.unite || "")})</p>
-      <div class="affichage">${esc(f.saisie || "—")} <span>${esc(p.unite || "")}</span></div>
-      <p class="info">${esc(f.erreur)}</p>
-      <div class="touches">${touches.map((t) => `<button data-touche-stock="${t}" ${t === "valider" ? 'class="ok"' : ""}>${lib[t] || t}</button>`).join("")}</div>
-      <button class="annuler" data-fermer>Annuler</button></div></div>`;
-  }
   if (f.type === "temp") {
     const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
     const v = R.lireTemperature(f.saisie);
@@ -437,9 +411,6 @@ document.addEventListener("click", (e) => {
   else if (d.tache) taper(d.tache);
   else if (d.ignorer) changerEtat(R.ignorer(st.etat, d.ignorer));
   else if (d.temp) ouvrirTemperature(d.temp);
-  else if (d.compter) ouvrirCompte(d.compter);
-  else if (d.complet) { const p = (config().miseEnPlace || []).find((x) => x.id === d.complet); if (p) noterStock(p.id, Number(p.objectif)); }
-  else if (d.toucheStock) toucheStock(d.toucheStock);
   else if (b.hasAttribute("data-faq")) { st.fenetre = { type: "faq", recherche: "", ouverte: null }; dessiner(); }
   else if (d.faqQ) { st.fenetre.ouverte = st.fenetre.ouverte === d.faqQ ? null : d.faqQ; dessiner(); }
   else if (d.toucheTemp) toucheTemperature(d.toucheTemp);

@@ -107,8 +107,39 @@
     {
       "id": "miseenplace",
       "nom": "Mise en place",
-      "type": "stocks",
-      "taches": []
+      "taches": [
+        {
+          "id": "dyna",
+          "nom": "Sauce dynamite",
+          "quantite": "20 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "verte",
+          "nom": "Sauce verte",
+          "quantite": "2 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "sucree",
+          "nom": "Sauce sucrée",
+          "quantite": "5 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "cheddar",
+          "nom": "Sauce cheddar",
+          "quantite": "3 biberons",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "burger",
+          "nom": "Sauces burger ouvertes d’avance",
+          "quantite": "3",
+          "cat": "Cuisine"
+        }
+      ],
+      "soir": "21:00"
     },
     {
       "id": "calme",
@@ -248,50 +279,6 @@
       "cat": "Salle",
       "min": 0,
       "max": 8
-    }
-  ],
-  "miseEnPlace": [
-    {
-      "id": "sauce-dynamite",
-      "nom": "Sauce dynamite",
-      "cat": "Cuisine",
-      "objectif": 20,
-      "unite": "biberons"
-    },
-    {
-      "id": "sauce-blanche",
-      "nom": "Sauce blanche",
-      "cat": "Cuisine",
-      "objectif": 20,
-      "unite": "biberons"
-    },
-    {
-      "id": "sauce-algerienne",
-      "nom": "Sauce algérienne",
-      "cat": "Cuisine",
-      "objectif": 15,
-      "unite": "biberons"
-    },
-    {
-      "id": "salade",
-      "nom": "Salade coupée",
-      "cat": "Cuisine",
-      "objectif": 4,
-      "unite": "bacs"
-    },
-    {
-      "id": "tomates",
-      "nom": "Tomates coupées",
-      "cat": "Cuisine",
-      "objectif": 3,
-      "unite": "bacs"
-    },
-    {
-      "id": "oignons",
-      "nom": "Oignons émincés",
-      "cat": "Cuisine",
-      "objectif": 3,
-      "unite": "bacs"
     }
   ]
 }

@@ -316,3 +316,9 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .ligne.faq-g { align-items: flex-start; font-size: 17px; }
 .faq-g-btn { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .ligne.faq-g > span:first-child { flex: 1; }
+
+/* Mise en place le soir : rappel "pour demain" */
+.rappel-soir { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; border-radius: 12px; background: #2a3f66; color: #fff; font-size: 17px; text-align: left; }
+.rappel-soir b { color: #ffd38a; }
+.rappel-soir span { margin-left: auto; font-weight: 800; }
+.section.soir { border-color: #2a3f66; color: #2a3f66; }

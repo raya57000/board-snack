@@ -174,13 +174,17 @@ test("ménage de nuit : visible de 0h30 à 6h, hors progression, jamais reporté
   assert.equal(b.nonFaites.length, 1);
 });
 
-test("mise en place : à refaire et état du stock", () => {
-  const p = { objectif: 20 };
-  assert.deepEqual(R.etatStock(p, { quantite: 10 }), { aRefaire: 10, etat: "bas" });
-  assert.deepEqual(R.etatStock(p, { quantite: 15 }), { aRefaire: 5, etat: "moyen" });
-  assert.deepEqual(R.etatStock(p, { quantite: 20 }), { aRefaire: 0, etat: "ok" });
-  assert.deepEqual(R.etatStock(p, { quantite: 0 }), { aRefaire: 20, etat: "vide" });
-  assert.deepEqual(R.etatStock(p, null), { aRefaire: null, etat: "inconnu" });
+test("mise en place : cochée l'après-midi, recomplétée le soir pour demain (bonus)", () => {
+  const sec = { id: "mep", nom: "Mise en place", soir: "21:00", taches: [{ id: "dyna", nom: "Sauce dynamite", quantite: "20 biberons" }] };
+  assert.equal(R.modeSoir(sec, new Date(2026, 11, 5, 20, 59), "2026-12-05"), false);
+  assert.equal(R.modeSoir(sec, new Date(2026, 11, 5, 21, 0), "2026-12-05"), true);
+  assert.equal(R.modeSoir(sec, new Date(2026, 11, 6, 1, 0), "2026-12-05"), true);
+  const taches = R.tachesDuJour({ sections: [sec] }, null, "2026-12-05", {});
+  assert.equal(taches[0].quantite, "20 biberons");
+  let e = R.basculerCoche({ coches: {} }, "mep.dyna", "Karim", "15:00");
+  e = R.basculerCoche(e, R.cleSoir("mep.dyna"), "Inès", "22:10");
+  assert.deepEqual(R.progression(taches, e), { faites: 1, total: 1, fini: true });
+  assert.deepEqual(R.pourDemain(taches, e), { faites: 1, total: 1 });
 });
 
 test("FAQ : recherche sans accents, tous les mots", () => {
