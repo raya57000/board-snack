@@ -151,3 +151,42 @@ test("il manque : produit vide refusé, sinon noté non acheté", () => {
   assert.deepEqual(R.nouveauManque(" Sauce samouraï ", "Inès", "2026-12-04", 9),
     { produit: "Sauce samouraï", par: "Inès", date: "2026-12-04", cree: 9, achete: false });
 });
+
+test("bascule à 6h : la fermeture et le ménage après minuit comptent pour la veille", () => {
+  assert.equal(R.cleJour(new Date(2026, 11, 6, 0, 20), "06:00"), "2026-12-05");
+  assert.equal(R.cleJour(new Date(2026, 11, 6, 5, 59), "06:00"), "2026-12-05");
+  assert.equal(R.cleJour(new Date(2026, 11, 6, 6, 0), "06:00"), "2026-12-06");
+});
+
+test("ménage de nuit : visible de 0h30 à 6h, hors progression, jamais reporté", () => {
+  const nuit = { id: "menage", nuit: true, de: "00:30", a: "06:00", taches: [{ id: "m1", nom: "Laver sol" }] };
+  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 0, 29)), false);
+  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 0, 30)), true);
+  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 5, 59)), true);
+  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 6, 0)), false);
+  assert.equal(R.nuitActive({ nuit: true, de: "23:00", a: "02:00" }, new Date(2026, 11, 6, 1, 0)), true);
+  const cfg = { sections: [{ id: "p", taches: [{ id: "a", nom: "A" }] }, nuit] };
+  const taches = R.tachesDuJour(cfg, null, "2026-12-05", {});
+  assert.deepEqual(R.progression(taches, {}), { faites: 0, total: 1, fini: false });
+  assert.equal(R.calculerReports(cfg, null, "2026-12-06", {}).length, 0);
+  const b = R.bilan(cfg, null, "2026-12-05", { coches: { "menage.m1": { par: "Nadia" } } });
+  assert.deepEqual([b.menage.faites, b.menage.total], [1, 1]);
+  assert.equal(b.nonFaites.length, 1);
+});
+
+test("mise en place : à refaire et état du stock", () => {
+  const p = { objectif: 20 };
+  assert.deepEqual(R.etatStock(p, { quantite: 10 }), { aRefaire: 10, etat: "bas" });
+  assert.deepEqual(R.etatStock(p, { quantite: 15 }), { aRefaire: 5, etat: "moyen" });
+  assert.deepEqual(R.etatStock(p, { quantite: 20 }), { aRefaire: 0, etat: "ok" });
+  assert.deepEqual(R.etatStock(p, { quantite: 0 }), { aRefaire: 20, etat: "vide" });
+  assert.deepEqual(R.etatStock(p, null), { aRefaire: null, etat: "inconnu" });
+});
+
+test("FAQ : recherche sans accents, tous les mots", () => {
+  const f = [{ q: "Où sont les gobelets ?", r: "Réserve, étagère du haut" }, { q: "Friteuse en panne", r: "Appeler le gérant" }];
+  assert.equal(R.chercherFaq(f, "etagere").length, 1);
+  assert.equal(R.chercherFaq(f, "FRITEUSE gérant").length, 1);
+  assert.equal(R.chercherFaq(f, "").length, 2);
+  assert.equal(R.chercherFaq(f, "pizza").length, 0);
+});

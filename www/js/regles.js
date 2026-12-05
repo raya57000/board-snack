@@ -59,7 +59,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   }
   for (const s of sections) {
     for (const t of s.taches || []) {
-      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, avant: t.avant || "" });
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "" });
     }
   }
   if (sectionHebdo) {
@@ -86,7 +86,7 @@ export function calculerReports(config, planning, cleAujourdhui, etatVeille) {
   const coches = etatVeille.coches || {};
   const ignorees = etatVeille.ignorees || {};
   return hier
-    .filter((t) => !t.reportee && !t.rappel && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
+    .filter((t) => !t.reportee && !t.rappel && !t.nuit && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
     .map((t) => ({ cle: `rep.${t.cle}`, nom: t.nom, cat: t.cat, section: t.section, de: cleVeille }));
 }
 
@@ -114,13 +114,13 @@ export function ignorer(etat, cleTache) {
 
 // --- Progression ------------------------------------------------------
 
-// Tâches ignorées et simples rappels (ex. ouverture) exclus du total.
+// Tâches ignorées, simples rappels (ex. ouverture) et ménage de nuit exclus du total de l'équipe.
 // Les relevés de température comptent comme des tâches (un relevé saisi = une tâche faite).
 export function progression(taches, etat, releves = []) {
   const ign = (etat && etat.ignorees) || {};
   const coches = (etat && etat.coches) || {};
   const saisis = (etat && etat.releves) || {};
-  const comptees = taches.filter((t) => !ign[t.cle] && !t.rappel);
+  const comptees = taches.filter((t) => !ign[t.cle] && !t.rappel && !t.nuit);
   const faites = comptees.filter((t) => coches[t.cle]).length + releves.filter((r) => saisis[r.cle]).length;
   const total = comptees.length + releves.length;
   return { faites, total, fini: total > 0 && faites === total };
@@ -233,7 +233,8 @@ export function bilan(config, planning, cle, etat) {
   for (const r of Object.values(saisis)) if (r.par) parPersonne[r.par] = (parPersonne[r.par] || 0) + 1;
   return {
     prog: progression(taches, e, releves),
-    nonFaites: taches.filter((t) => !t.rappel && !ign[t.cle] && !coches[t.cle]),
+    nonFaites: taches.filter((t) => !t.rappel && !t.nuit && !ign[t.cle] && !coches[t.cle]),
+    menage: (() => { const l = taches.filter((t) => t.nuit && !ign[t.cle]); return { faites: l.filter((t) => coches[t.cle]).length, total: l.length, nonFaites: l.filter((t) => !coches[t.cle]) }; })(),
     ignorees: taches.filter((t) => ign[t.cle]),
     parPersonne,
     temperatures: {
@@ -242,4 +243,36 @@ export function bilan(config, planning, cle, etat) {
       saisis: releves.filter((r) => saisis[r.cle]).map((r) => ({ ...r, ...saisis[r.cle] })),
     },
   };
+}
+
+// --- Ménage de nuit ---
+
+// La section "nuit" s'affiche toute seule entre son heure de début (ex. 00:30) et de fin (ex. 06:00).
+export function nuitActive(section, maintenant) {
+  if (!section || !section.nuit) return false;
+  const min = maintenant.getHours() * 60 + maintenant.getMinutes();
+  const de = minutes(section.de || "00:30");
+  const a = minutes(section.a || "06:00");
+  return de <= a ? min >= de && min < a : min >= de || min < a; // gère aussi une plage qui passe minuit
+}
+
+// --- Mise en place : stocks de préparations d'avance (ex. 20 biberons de sauce) ---
+
+// reste = quantité notée par l'équipe ; renvoie ce qu'il faut refaire et l'état ("ok", "bas", "vide", "inconnu").
+export function etatStock(produit, stock) {
+  const objectif = Number(produit.objectif) || 0;
+  if (!stock || typeof stock.quantite !== "number") return { aRefaire: null, etat: "inconnu" };
+  const q = stock.quantite;
+  const aRefaire = Math.max(0, objectif - q);
+  const etat = q >= objectif ? "ok" : q <= 0 ? "vide" : q <= objectif / 2 ? "bas" : "moyen";
+  return { aRefaire, etat };
+}
+
+// --- FAQ ---
+
+const sansAccents = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export function chercherFaq(items, recherche) {
+  const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
+  if (!mots.length) return items || [];
+  return (items || []).filter((it) => { const t = sansAccents(`${it.q} ${it.r} ${it.cat || ""}`); return mots.every((m) => t.includes(m)); });
 }

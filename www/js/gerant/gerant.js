@@ -8,7 +8,7 @@ import * as S from "../stockage.js";
 import * as Serveur from "../serveur.js";
 import { esc, dateCourte, dateLongue, idUnique } from "../outils.js";
 
-const st = { pole: null, avant: "", produit: "", onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
+const st = { faqQ: "", faqR: "", faqCat: "", faqEdit: null, pole: null, avant: "", produit: "", onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
 let racine, mode, retour;
 let actif = false;
 
@@ -105,8 +105,23 @@ function vueBilan() {
     <div class="deux-col bilan-col">
       <div><h2>Pas fait</h2>${pasFait}${b.ignorees.length ? `<h2 class="espace">Ignorées</h2>${b.ignorees.map((t) => `<div class="recap ign"><span>${esc(t.nom)}</span><span>${esc(nomSec(t.section))}</span></div>`).join("")}` : ""}</div>
       <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
+        ${b.menage.total ? `<h2 class="espace">Ménage de nuit : ${b.menage.faites}/${b.menage.total}</h2>${b.menage.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>pas fait</span></div>`).join("") || `<p class="sous">Tout est fait.</p>`}` : ""}
+        ${st.decalage === 0 ? vueStocksResume() : ""}
         <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
     </div>`;
+}
+
+// Mise en place : ce qu'il faut refaire, d'après le dernier comptage de l'équipe
+function vueStocksResume() {
+  const produits = (config() || {}).miseEnPlace || [];
+  if (!produits.length) return "";
+  const lignes = produits.map((p) => {
+    const s = S.lire(`stocks/${p.id}`);
+    const e = R.etatStock(p, s);
+    const txt = e.etat === "inconnu" ? "pas compté" : e.aRefaire ? `à refaire ${e.aRefaire} (reste ${s.quantite}/${p.objectif})` : "complet";
+    return `<div class="recap ${e.etat === "ok" ? "faite" : e.etat === "vide" || e.etat === "bas" ? "rouge" : ""}"><span>${esc(p.nom)}</span><span>${esc(txt)}</span></div>`;
+  }).join("");
+  return `<h2 class="espace">Mise en place</h2>${lignes}`;
 }
 
 // --- Liste de courses ("Il manque…") ---
@@ -217,6 +232,39 @@ export function formulaireConnexion() {
     <button class="plein">Se connecter</button></form>`;
 }
 
+// --- FAQ : le gérant écrit les questions / réponses affichées par le bouton « Questions » ---
+const faq = () => (S.lire("app/faq") || { items: [] });
+function vueFaqGerant() {
+  const items = faq().items || [];
+  const cats = [...new Set(items.map((i) => i.cat).filter(Boolean))];
+  const edit = st.faqEdit ? items.find((i) => i.id === st.faqEdit) : null;
+  const liste = items.map((i) => `<div class="ligne faq-g"><span><small class="sous">${esc(i.cat || "Autres")}</small><br>${esc(i.q)}<br><small class="sous">${esc(i.r)}</small></span>
+    <span class="faq-g-btn"><button class="petit" data-faq-edit="${esc(i.id)}">Modifier</button><button class="petit" data-faq-suppr="${esc(i.id)}">Supprimer</button></span></div>`).join("");
+  return `<h1>Questions fréquentes</h1>
+    <p class="sous">Ce que l’équipe voit en touchant « Questions » sur la tablette. Les réponses marquées « Exemple à remplacer » sont à réécrire.</p>
+    <div class="deux-col memos-col">
+      <div>${liste || `<p class="sous">Aucune question pour l’instant.</p>`}</div>
+      <form class="faq-form" data-form="faq">
+        <p class="etiq">${edit ? "Modifier la question" : "Nouvelle question"}</p>
+        <input id="faq-cat" class="champ" list="faq-cats" placeholder="Thème (ex. Matériel, Caisse, Produits)" value="${esc(st.faqCat)}" autocomplete="off">
+        <datalist id="faq-cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+        <input id="faq-q" class="champ" placeholder="La question" value="${esc(st.faqQ)}" autocomplete="off">
+        <textarea id="faq-r" placeholder="La réponse, avec les étapes à suivre">${esc(st.faqR)}</textarea>
+        <div class="actions">${edit ? `<button type="button" class="annuler" data-faq-annuler>Annuler</button>` : ""}<button class="plein">${edit ? "Enregistrer" : "Ajouter"}</button></div>
+      </form></div>`;
+}
+function enregistrerFaq() {
+  const q = st.faqQ.trim(), r = st.faqR.trim();
+  if (!q || !r) { st.info = "Écris la question et la réponse."; dessiner(); return; }
+  const items = [...(faq().items || [])];
+  const i = { id: st.faqEdit || idUnique(), cat: st.faqCat.trim(), q, r };
+  const k = items.findIndex((x) => x.id === i.id);
+  if (k >= 0) items[k] = i; else items.push(i);
+  S.ecrire("app/faq", { items });
+  st.faqQ = st.faqR = st.faqCat = ""; st.faqEdit = null; st.info = "Question enregistrée.";
+  dessiner();
+}
+
 function dessiner() {
   if (!actif) return;
   if (mode === "telephone" && (!S.synchro.configure || !Serveur.estConnecte())) {
@@ -227,8 +275,8 @@ function dessiner() {
   }
   const nbCourses = S.lister("manques").filter((m) => !m.achete && !m.supprime).length;
   const onglets = [["bilan", "Bilan"], ["courses", `Courses${nbCourses ? ` (${nbCourses})` : ""}`], ["temperatures", "Températures"],
-    ["planning", "Planning"], ["memos", "Mémos"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
-  const vues = { bilan: vueBilan, courses: vueCourses, temperatures: vueTemperatures, planning: vuePlanning, memos: vueMemos, reglages: vueReglages };
+    ["planning", "Planning"], ["memos", "Mémos"], ["faq", "FAQ"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
+  const vues = { bilan: vueBilan, courses: vueCourses, temperatures: vueTemperatures, planning: vuePlanning, memos: vueMemos, faq: vueFaqGerant, reglages: vueReglages };
   racine.innerHTML = `<div class="gerant">
     <nav class="onglets">${mode === "tablette" ? `<button class="retour" data-retour>← Retour au board</button>` : ""}
       ${onglets.map(([id, nom]) => `<button data-onglet="${id}" class="${st.onglet === id ? "active" : ""}">${nom}</button>`).join("")}</nav>
@@ -257,6 +305,9 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "autre-date") st.autreDate = e.target.value;
   if (e.target.id === "email") st.email = e.target.value;
   if (e.target.id === "avant") st.avant = e.target.value;
+  if (e.target.id === "faq-q") st.faqQ = e.target.value;
+  if (e.target.id === "faq-r") st.faqR = e.target.value;
+  if (e.target.id === "faq-cat") st.faqCat = e.target.value;
   if (e.target.id === "produit-g") st.produit = e.target.value;
 });
 document.addEventListener("submit", (e) => {
@@ -265,6 +316,7 @@ document.addEventListener("submit", (e) => {
   const f = e.target.dataset.form;
   if (f === "planning") ajouterTache(racine.querySelector("#nouvelle").value);
   else if (f === "course") ajouterCourse();
+  else if (f === "faq") enregistrerFaq();
   else if (f === "connexion") connecter();
   else if (f === "code") {
     const v = racine.querySelector("#nouveau-code").value.trim();
@@ -282,6 +334,9 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.jour) { st.jourSel = Number(b.dataset.jour); dessiner(); }
   else if (b.dataset.retirer) retirerTache(b.dataset.retirer);
   else if (b.dataset.achete) marquerAchete(b.dataset.achete);
+  else if (b.dataset.faqEdit) { const i = (faq().items || []).find((x) => x.id === b.dataset.faqEdit); if (i) { st.faqEdit = i.id; st.faqQ = i.q; st.faqR = i.r; st.faqCat = i.cat || ""; dessiner(); } }
+  else if (b.dataset.faqSuppr) { S.ecrire("app/faq", { items: (faq().items || []).filter((x) => x.id !== b.dataset.faqSuppr) }); dessiner(); }
+  else if (b.hasAttribute("data-faq-annuler")) { st.faqEdit = null; st.faqQ = st.faqR = st.faqCat = ""; dessiner(); }
   else if (b.dataset.quand) { st.quand = b.dataset.quand; dessiner(); }
   else if (b.hasAttribute("data-publier")) publierMemo();
   else if (b.dataset.suppr) supprimerMemo(b.dataset.suppr);

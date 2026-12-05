@@ -12,7 +12,7 @@ document.documentElement.dataset.mode = mode;
 
 // Contenu de départ livré avec l'appli (config/*.json). Remplacé par tout ce qui vient du serveur.
 async function semerContenu() {
-  for (const [chemin, fichier] of [["app/config", "config/config.json"], ["app/planning", "config/planning.json"]]) {
+  for (const [chemin, fichier] of [["app/config", "config/config.json"], ["app/planning", "config/planning.json"], ["app/faq", "config/faq.json"]]) {
     try { S.semer(chemin, await (await fetch(fichier)).json()); } catch { /* fichier absent */ }
   }
 }

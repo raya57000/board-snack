@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "f1",
+      "cat": "Matériel",
+      "q": "La friteuse ne chauffe plus, je fais quoi ?",
+      "r": "Exemple à remplacer : vérifier qu'elle est bien branchée et que le bouton rouge de sécurité n'a pas sauté. Sinon, appeler le gérant."
+    },
+    {
+      "id": "f2",
+      "cat": "Produits",
+      "q": "Où sont rangés les gobelets et les sacs ?",
+      "r": "Exemple à remplacer : dans la réserve, étagère du haut à gauche."
+    },
+    {
+      "id": "f3",
+      "cat": "Caisse",
+      "q": "Un client veut être remboursé",
+      "r": "Exemple à remplacer : ne jamais rembourser sans l'accord du gérant. Noter le nom du client et la commande."
+    },
+    {
+      "id": "f4",
+      "cat": "Urgence",
+      "q": "Quelqu'un s'est coupé",
+      "r": "Exemple à remplacer : trousse de secours sous le comptoir. Si c'est grave, appeler le 15 (SAMU) ou le 112."
+    }
+  ]
+}

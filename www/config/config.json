@@ -5,7 +5,7 @@
     "Inès",
     "Yanis"
   ],
-  "bascule": "00:00",
+  "bascule": "06:00",
   "categories": {
     "Cuisine": "#c0392b",
     "Salle": "#1f6fb2"
@@ -44,22 +44,6 @@
       ],
       "rappel": true,
       "jusqua": "11:00"
-    },
-    {
-      "id": "temperatures",
-      "nom": "Températures",
-      "type": "releves",
-      "moments": [
-        {
-          "nom": "Matin",
-          "avant": "11:00"
-        },
-        {
-          "nom": "Soir",
-          "avant": "19:00"
-        }
-      ],
-      "taches": []
     },
     {
       "id": "prepa",
@@ -121,6 +105,12 @@
       ]
     },
     {
+      "id": "miseenplace",
+      "nom": "Mise en place",
+      "type": "stocks",
+      "taches": []
+    },
+    {
       "id": "calme",
       "nom": "Tâches du jour",
       "hebdo": true,
@@ -166,6 +156,68 @@
           "cat": "Salle"
         }
       ]
+    },
+    {
+      "id": "temperatures",
+      "nom": "Températures",
+      "type": "releves",
+      "moments": [
+        {
+          "nom": "Matin",
+          "avant": "11:00"
+        },
+        {
+          "nom": "Soir",
+          "avant": "19:00"
+        }
+      ],
+      "taches": []
+    },
+    {
+      "id": "menage",
+      "nom": "Ménage de nuit",
+      "nuit": true,
+      "de": "00:30",
+      "a": "06:00",
+      "consignes": "Commencer par la cuisine, finir par la salle. Produits d'entretien dans le placard sous l'évier. Fermer la porte de service à clé en partant.",
+      "taches": [
+        {
+          "id": "n1",
+          "nom": "Dégraisser la hotte et les filtres",
+          "cat": "Cuisine",
+          "consigne": "Filtres au lave-vaisselle, hotte au dégraissant"
+        },
+        {
+          "id": "n2",
+          "nom": "Nettoyer friteuses et plancha (extérieur)",
+          "cat": "Cuisine",
+          "consigne": "Machines froides uniquement"
+        },
+        {
+          "id": "n3",
+          "nom": "Laver le sol de la cuisine",
+          "cat": "Cuisine",
+          "consigne": "Déplacer les poubelles, passer sous les meubles"
+        },
+        {
+          "id": "n4",
+          "nom": "Nettoyer tables et chaises",
+          "cat": "Salle",
+          "consigne": "Dessus et dessous des tables"
+        },
+        {
+          "id": "n5",
+          "nom": "Laver le sol de la salle",
+          "cat": "Salle",
+          "consigne": "Chaises retournées sur les tables"
+        },
+        {
+          "id": "n6",
+          "nom": "Nettoyer les toilettes",
+          "cat": "Salle",
+          "consigne": "Recharger papier et savon"
+        }
+      ]
     }
   ],
   "releves": [
@@ -196,6 +248,50 @@
       "cat": "Salle",
       "min": 0,
       "max": 8
+    }
+  ],
+  "miseEnPlace": [
+    {
+      "id": "sauce-dynamite",
+      "nom": "Sauce dynamite",
+      "cat": "Cuisine",
+      "objectif": 20,
+      "unite": "biberons"
+    },
+    {
+      "id": "sauce-blanche",
+      "nom": "Sauce blanche",
+      "cat": "Cuisine",
+      "objectif": 20,
+      "unite": "biberons"
+    },
+    {
+      "id": "sauce-algerienne",
+      "nom": "Sauce algérienne",
+      "cat": "Cuisine",
+      "objectif": 15,
+      "unite": "biberons"
+    },
+    {
+      "id": "salade",
+      "nom": "Salade coupée",
+      "cat": "Cuisine",
+      "objectif": 4,
+      "unite": "bacs"
+    },
+    {
+      "id": "tomates",
+      "nom": "Tomates coupées",
+      "cat": "Cuisine",
+      "objectif": 3,
+      "unite": "bacs"
+    },
+    {
+      "id": "oignons",
+      "nom": "Oignons émincés",
+      "cat": "Cuisine",
+      "objectif": 3,
+      "unite": "bacs"
     }
   ]
 }

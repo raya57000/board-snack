@@ -23,8 +23,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .board { min-height: 100vh; padding: 20px 28px; display: grid; grid-template-rows: auto auto 1fr; gap: 14px; }
 .entete { display: flex; align-items: center; gap: 28px; }
 .date h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.1; }
-.equipe { margin-top: 4px; padding: 4px 0; font-size: 16px; color: var(--brun-doux); text-align: left; min-height: 32px; }
-.equipe b { color: var(--brun); }
+
 .horloge { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .progres { flex: 1; }
 .progres p { margin: 0 0 8px; font-weight: 800; font-size: 17px; }
@@ -268,3 +267,52 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
   table { font-size: 14px; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--bord); }
   .stack td { display: flow-root; border: 0; padding: 2px 12px; padding-inline-start: 8em; } .stack td::before { content: attr(data-l); float: left; width: 7.5em; margin-inline-start: -7.6em; color: var(--brun-doux); font-size: 13px; }
 }
+
+/* Prénom : bouton bien visible */
+.equipe { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 0 16px; min-height: 44px; border-radius: 999px; border: 2px solid var(--brun); background: var(--carte); color: var(--brun); font-size: 17px; }
+.equipe b { font-weight: 800; }
+.equipe .changer { font-size: 14px; color: var(--brun-doux); font-weight: 700; padding-left: 8px; border-left: 2px solid var(--bord); }
+.equipe.vide { background: var(--orange); border-color: var(--orange); color: #fff; animation: pouls 1.6s ease-in-out infinite; }
+@keyframes pouls { 50% { box-shadow: 0 0 0 7px rgba(224, 102, 43, .25); } }
+.actions-entete .btn-question { opacity: 1; cursor: pointer; background: var(--carte); color: var(--brun); border: 2px solid var(--bord); }
+
+/* Ménage de nuit : consignes */
+.consignes { margin-bottom: 14px; padding: 12px 18px; border-radius: 14px; background: var(--memo); }
+.consignes b { color: var(--memo-txt); }
+.consignes p { margin: 4px 0 0; font-size: 17px; }
+
+/* Mise en place */
+.stocks { display: grid; gap: 10px; max-width: 980px; }
+.stock { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 10px 14px 10px 20px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); border-left: 9px solid var(--cat); }
+.stock-txt strong { display: block; font-size: 20px; font-weight: 800; }
+.stock-txt small { font-size: 14px; color: var(--brun-doux); font-weight: 700; }
+.stock-action { font-size: 20px; font-weight: 800; padding: 6px 14px; border-radius: 10px; white-space: nowrap; }
+.stock.st-ok { background: var(--vert-fond); border-color: var(--vert-bord); }
+.stock.st-ok .stock-action { color: var(--vert); }
+.stock.st-moyen .stock-action { background: #fff1e3; color: #b4531a; }
+.stock.st-bas .stock-action, .stock.st-vide .stock-action { background: #fde4e1; color: #b3261e; }
+.stock.st-inconnu .stock-action { color: var(--brun-doux); font-size: 16px; }
+.stock-btn { display: flex; gap: 8px; }
+.stock-btn button { min-height: 52px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--bord); background: var(--carte); font-weight: 800; font-size: 15px; }
+.stock-btn button.plein { background: var(--brun); color: #fff; border-color: var(--brun); }
+.touches button.ok { background: var(--brun); color: #fff; border-color: var(--brun); }
+
+/* FAQ */
+.fenetre.faq { width: min(860px, 100%); height: min(92vh, 900px); display: flex; flex-direction: column; }
+.faq-tete { display: flex; justify-content: space-between; align-items: center; }
+.faq-tete h3 { margin: 0; }
+.faq-tete .annuler { margin: 0; }
+.fenetre.faq .champ { margin: 12px 0 6px; }
+.faq-liste { overflow: auto; flex: 1; padding-right: 4px; }
+.faq-liste h4 { margin: 16px 0 8px; font-size: 15px; color: var(--brun-doux); }
+.faq-item { margin-bottom: 8px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); }
+.faq-item.ouverte { border-color: var(--brun); }
+.faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 10px 18px; font-size: 18px; font-weight: 800; text-align: left; }
+.faq-q .fleche { font-size: 26px; color: var(--brun-doux); }
+.faq-r { margin: 0; padding: 0 18px 16px; font-size: 18px; line-height: 1.5; white-space: pre-line; }
+
+.faq-form { display: grid; gap: 10px; align-content: start; }
+.faq-form textarea { min-height: 140px; }
+.ligne.faq-g { align-items: flex-start; font-size: 17px; }
+.faq-g-btn { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.ligne.faq-g > span:first-child { flex: 1; }

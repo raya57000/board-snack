@@ -48,7 +48,8 @@ function tic() {
 }
 function rappelsFinis() {
   const c = config();
-  return ((c && c.sections) || []).map((s) => R.rappelTermine(s, new Date(), st.cle)).join();
+  const maintenant = new Date();
+  return ((c && c.sections) || []).map((s) => `${R.rappelTermine(s, maintenant, st.cle)}${R.nuitActive(s, maintenant)}`).join();
 }
 
 // --- Bascule de jour : un nouveau jour = coches à zéro + reports de la veille ---
@@ -180,15 +181,22 @@ function dessiner() {
 
   // Section ouverte : celle choisie ; sinon l'ouverture (rappel) avant 11h ; sinon la première partie pas finie.
   if (!st.section || !sections.some((s) => s.id === st.section)) {
+    const nuitEnCours = sections.find((s) => R.nuitActive(s, maintenant));
     const rappelEnCours = sections.find((s) => s.rappel && !rappelFini(s) && visibles(s.id).length);
-    const pasFinie = sections.find((s) => !s.rappel && !s.type && visibles(s.id).some((t) => !coches[t.cle]));
-    st.section = (rappelEnCours || pasFinie || sections.find((s) => !s.rappel) || sections[0] || {}).id;
+    const pasFinie = sections.find((s) => !s.rappel && !s.type && !s.nuit && visibles(s.id).some((t) => !coches[t.cle]));
+    st.section = (nuitEnCours || rappelEnCours || pasFinie || sections.find((s) => !s.rappel) || sections[0] || {}).id;
   }
   const sec = sections.find((s) => s.id === st.section) || {};
 
   const boutonsSections = sections.map((s) => {
     let ok, droite, alerte = false;
-    if (s.type === "releves") {
+    if (s.type === "stocks") {
+      const etats = (c.miseEnPlace || []).map((p) => R.etatStock(p, S.lire(`stocks/${p.id}`)));
+      const aFaire = etats.filter((e) => e.aRefaire > 0).length;
+      ok = etats.length > 0 && etats.every((e) => e.etat === "ok");
+      droite = ok ? "OK" : aFaire ? `${aFaire} à refaire` : "à compter";
+      alerte = etats.some((e) => e.etat === "vide");
+    } else if (s.type === "releves") {
       const f = releves.filter((r) => saisis[r.cle]).length;
       ok = releves.length > 0 && f === releves.length;
       alerte = releves.some((r) => horaire(r, saisis[r.cle]) === "retard" || (saisis[r.cle] && R.horsNorme(saisis[r.cle].valeur, r)));
@@ -209,8 +217,12 @@ function dessiner() {
   if (sec.type === "releves") {
     contenu = vueReleves(c, releves, saisis, horaire);
     sousTitre = "Touchez une case pour noter la température";
+  } else if (sec.type === "stocks") {
+    contenu = vueStocks(c);
+    sousTitre = "Comptez ce qu’il reste : l’appli dit combien en refaire";
   } else {
-    contenu = vueTaches(c, sec, visibles(sec.id), coches, horaire);
+    contenu = (sec.nuit && sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire);
+    if (sec.nuit) sousTitre = `Affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
     if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
   }
 
@@ -222,14 +234,14 @@ function dessiner() {
     <header class="entete">
       <div class="date">
         <h1>${esc(dateLongue(st.cle))}</h1>
-        <button class="equipe" data-prenom>${st.etat.equipe ? `Équipe du jour : <b>${esc(st.etat.equipe)}</b> · changer` : "Touchez ici pour choisir votre prénom"}</button>
+        <button class="equipe ${st.etat.equipe ? "" : "vide"}" data-prenom><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>${st.etat.equipe ? `<b>${esc(st.etat.equipe)}</b><span class="changer">changer</span>` : "<b>Choisir mon prénom</b>"}</button>
       </div>
       <div class="horloge">${heureCourte()}</div>
       <div class="progres"><p>${prog.faites} / ${prog.total} tâches faites</p><div class="piste"><i style="width:${pct}%"></i></div></div>
       <div class="actions-entete">
         <button class="btn-mot" data-mot><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Laisser un mot</button>
         <button class="btn-manque" data-manque><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg>Il manque…</button>
-        <button class="btn-question" disabled title="Bientôt disponible"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 3.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>Questions</button>
+        <button class="btn-question" data-faq><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 3.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>Questions</button>
       </div>
     </header>
     ${prog.fini ? `<div class="bravo">Bravo l’équipe, tout est fait pour aujourd’hui !</div>` : ""}
@@ -259,6 +271,7 @@ function vueTaches(c, sec, liste, coches, horaire) {
     const detail = fait ? `Fait par ${fait.par} · ${fait.heure}`
       : hr === "retard" ? `En retard · prévu avant ${h(t.avant)}`
       : t.avant ? `À faire avant ${h(t.avant)}`
+      : t.consigne ? t.consigne
       : t.reportee ? "Reportée d’hier" : "À faire";
     return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
         <button class="tap" data-tache="${esc(t.cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
@@ -303,6 +316,48 @@ function vueReleves(c, releves, saisis, horaire) {
   return `<div class="releves">${lignes}</div>`;
 }
 
+// Mise en place : un produit = objectif, ce qu'il reste, ce qu'il faut refaire.
+function vueStocks(c) {
+  const produits = c.miseEnPlace || [];
+  if (!produits.length) return `<p class="vide">Aucun produit de mise en place.</p>`;
+  return `<div class="stocks">${produits.map((p) => {
+    const s = S.lire(`stocks/${p.id}`);
+    const e = R.etatStock(p, s);
+    const unite = p.unite || "";
+    const reste = e.etat === "inconnu" ? "Pas encore compté" : `Reste ${s.quantite} / ${p.objectif} ${unite}`;
+    const action = e.etat === "inconnu" ? "À compter" : e.aRefaire > 0 ? `À refaire : ${e.aRefaire}` : "Complet";
+    return `<div class="stock st-${e.etat}" style="--cat:${esc(couleurCat(c, p.cat))}">
+      <div class="stock-txt"><strong>${esc(p.nom)}</strong><small>${esc(reste)}${s && s.par ? ` · ${esc(s.par)} ${esc(s.heure)}` : ""}</small></div>
+      <div class="stock-action">${esc(action)}</div>
+      <div class="stock-btn"><button data-compter="${esc(p.id)}">Compter</button><button class="plein" data-complet="${esc(p.id)}">C’est complet</button></div>
+    </div>`;
+  }).join("")}</div>`;
+}
+function ouvrirCompte(id) { avecPrenom(() => { st.fenetre = { type: "stock", id, saisie: "", erreur: "" }; dessiner(); }); }
+function noterStock(id, quantite) {
+  avecPrenom((par) => { st.fenetre = null; S.ecrire(`stocks/${id}`, { quantite, par, heure: heureCourte(), quand: Date.now() }); dessiner(); });
+}
+function toucheStock(t) {
+  const f = st.fenetre;
+  if (t === "efface") f.saisie = f.saisie.slice(0, -1);
+  else if (t === "valider") { if (f.saisie === "") { f.erreur = "Tape le nombre qu’il reste."; } else { noterStock(f.id, Number(f.saisie)); return; } }
+  else if (f.saisie.length < 3) f.saisie = (f.saisie === "0" ? "" : f.saisie) + t;
+  dessiner();
+}
+
+// FAQ : recherche + questions dépliables, regroupées par thème.
+function vueFaq() {
+  const f = st.fenetre;
+  const items = R.chercherFaq(((S.lire("app/faq") || {}).items) || [], f.recherche);
+  const cats = [...new Set(items.map((i) => i.cat || "Autres"))];
+  const liste = cats.map((cat) => `<h4>${esc(cat)}</h4>${items.filter((i) => (i.cat || "Autres") === cat).map((i) =>
+    `<div class="faq-item ${f.ouverte === i.id ? "ouverte" : ""}"><button class="faq-q" data-faq-q="${esc(i.id)}"><span>${esc(i.q)}</span><span class="fleche">${f.ouverte === i.id ? "−" : "+"}</span></button>${f.ouverte === i.id ? `<p class="faq-r">${esc(i.r)}</p>` : ""}</div>`).join("")}`).join("");
+  return `<div class="voile"><div class="fenetre faq">
+    <div class="faq-tete"><h3>Questions fréquentes</h3><button class="annuler" data-fermer>Fermer</button></div>
+    <input id="faq-recherche" class="champ" placeholder="Chercher : friteuse, gobelets, caisse…" value="${esc(f.recherche)}" autocomplete="off">
+    <div class="faq-liste">${liste || `<p class="sous">Aucune réponse trouvée. Demande au gérant.</p>`}</div></div></div>`;
+}
+
 function fenetre(c) {
   const f = st.fenetre;
   if (!f) return "";
@@ -331,6 +386,18 @@ function fenetre(c) {
       <p class="info">${esc(f.erreur)}</p>
       <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-manque>Ajouter à la liste</button></div></div></div>`;
   }
+  if (f.type === "faq") return vueFaq();
+  if (f.type === "stock") {
+    const p = (c.miseEnPlace || []).find((x) => x.id === f.id) || {};
+    const touches = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "efface", "0", "valider"];
+    const lib = { efface: "⌫", valider: "OK" };
+    return `<div class="voile"><div class="fenetre pave"><h3>${esc(p.nom || "")}</h3>
+      <p class="sous">Combien il en reste ? (objectif ${esc(p.objectif)} ${esc(p.unite || "")})</p>
+      <div class="affichage">${esc(f.saisie || "—")} <span>${esc(p.unite || "")}</span></div>
+      <p class="info">${esc(f.erreur)}</p>
+      <div class="touches">${touches.map((t) => `<button data-touche-stock="${t}" ${t === "valider" ? 'class="ok"' : ""}>${lib[t] || t}</button>`).join("")}</div>
+      <button class="annuler" data-fermer>Annuler</button></div></div>`;
+  }
   if (f.type === "temp") {
     const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
     const v = R.lireTemperature(f.saisie);
@@ -352,6 +419,12 @@ document.addEventListener("input", (e) => {
   if (!actif || !st.fenetre) return;
   if (e.target.id === "mot") st.fenetre.texte = e.target.value;
   if (e.target.id === "produit") st.fenetre.produit = e.target.value;
+  if (e.target.id === "faq-recherche") {
+    st.fenetre.recherche = e.target.value;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = vueFaq();
+    racine.querySelector(".faq-liste").replaceWith(tmp.querySelector(".faq-liste")); // le champ garde le focus
+  }
 });
 
 // Un seul écouteur pour tous les taps.
@@ -364,6 +437,11 @@ document.addEventListener("click", (e) => {
   else if (d.tache) taper(d.tache);
   else if (d.ignorer) changerEtat(R.ignorer(st.etat, d.ignorer));
   else if (d.temp) ouvrirTemperature(d.temp);
+  else if (d.compter) ouvrirCompte(d.compter);
+  else if (d.complet) { const p = (config().miseEnPlace || []).find((x) => x.id === d.complet); if (p) noterStock(p.id, Number(p.objectif)); }
+  else if (d.toucheStock) toucheStock(d.toucheStock);
+  else if (b.hasAttribute("data-faq")) { st.fenetre = { type: "faq", recherche: "", ouverte: null }; dessiner(); }
+  else if (d.faqQ) { st.fenetre.ouverte = st.fenetre.ouverte === d.faqQ ? null : d.faqQ; dessiner(); }
   else if (d.toucheTemp) toucheTemperature(d.toucheTemp);
   else if (b.hasAttribute("data-prenom")) { st.apresPrenom = null; st.fenetre = { type: "prenom" }; dessiner(); }
   else if (d.choix) choisirPrenom(d.choix);
