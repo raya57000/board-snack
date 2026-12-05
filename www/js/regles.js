@@ -60,7 +60,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   for (const s of sections) {
     for (const t of s.taches || []) {
       if (Array.isArray(t.jours) && !t.jours.includes(jourSemaine(cle))) continue; // tâche d'un jour précis (ex. ménage du lundi)
-      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "", quantite: t.quantite || "" });
+      liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "", quantite: t.quantite || "", pourDemain: !!t.pourDemain });
     }
   }
   if (sectionHebdo) {
@@ -267,8 +267,9 @@ export function modeSoir(section, maintenant, cleDuJour) {
 }
 // Clé de la coche du soir pour une tâche de mise en place (ne compte pas dans la progression : c'est du bonus).
 export const cleSoir = (cleTache) => `${cleTache}.soir`;
-export function pourDemain(taches, etat) {
+export function pourDemain(toutes, etat) {
   const coches = (etat && etat.coches) || {};
+  const taches = toutes.filter((t) => t.pourDemain); // seuls les produits marqués "pour demain" (sauces, garnitures)
   return { faites: taches.filter((t) => coches[cleSoir(t.cle)]).length, total: taches.length };
 }
 

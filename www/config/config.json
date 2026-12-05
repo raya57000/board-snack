@@ -56,8 +56,9 @@
       "jusqua": "11:00"
     },
     {
-      "id": "prepa",
-      "nom": "Prép",
+      "id": "miseenplace",
+      "nom": "Mise en place",
+      "soir": "21:00",
       "taches": [
         {
           "id": "hotte",
@@ -159,77 +160,78 @@
           "cat": "Cuisine",
           "consigne": "Compléter tout ce qui manque avant le service",
           "avant": "11:00"
-        }
-      ],
-      "consignes": "À faire avant le service. TOUT doit toujours être daté : sauces, préparations, bacs et produits en décongélation."
-    },
-    {
-      "id": "miseenplace",
-      "nom": "Mise en place",
-      "taches": [
+        },
         {
           "id": "burger",
           "nom": "Sauce burger",
           "quantite": "3 ouvertes d’avance",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "smokey",
           "nom": "Sauce Smokey",
           "quantite": "4 biberons",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "cheddar",
           "nom": "Sauce Cheddar",
           "quantite": "3",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "dyna",
           "nom": "Sauce Dyna",
           "quantite": "20",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "raya",
           "nom": "Sauce Raya",
           "quantite": "le plus de bacs possible",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "sucree",
           "nom": "Sauce sucrée",
           "quantite": "5",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "verte",
           "nom": "Sauce verte",
           "quantite": "2",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "epices",
           "nom": "Épices frites",
           "quantite": "2",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "huile",
           "nom": "Huile",
           "quantite": "2 biberons",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         },
         {
           "id": "oignons-bacon",
           "nom": "Oignons & bacon",
           "quantite": "1 bac d’avance",
-          "cat": "Cuisine"
+          "cat": "Cuisine",
+          "pourDemain": true
         }
-      ],
-      "soir": "21:00",
-      "consignes": "Biberons et bacs toujours datés."
+      ]
     },
     {
       "id": "calme",
@@ -315,9 +317,8 @@
       "id": "menage",
       "nom": "Ménage de nuit",
       "nuit": true,
-      "de": "00:30",
+      "de": "00:00",
       "a": "06:00",
-      "consignes": "Une anomalie ou une tâche impossible : laisser un mot au responsable avec le bouton « Laisser un mot ».",
       "taches": [
         {
           "id": "pt1",

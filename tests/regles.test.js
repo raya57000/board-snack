@@ -160,7 +160,7 @@ test("bascule à 6h : la fermeture et le ménage après minuit comptent pour la 
 
 test("ménage de nuit : visible de 0h30 à 6h, hors progression, jamais reporté", () => {
   const nuit = { id: "menage", nuit: true, de: "00:30", a: "06:00", taches: [{ id: "m1", nom: "Laver sol" }] };
-  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 0, 29)), false);
+  assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 0, 29)), false); // ici de 00:30
   assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 0, 30)), true);
   assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 5, 59)), true);
   assert.equal(R.nuitActive(nuit, new Date(2026, 11, 6, 6, 0)), false);
@@ -175,7 +175,7 @@ test("ménage de nuit : visible de 0h30 à 6h, hors progression, jamais reporté
 });
 
 test("mise en place : cochée l'après-midi, recomplétée le soir pour demain (bonus)", () => {
-  const sec = { id: "mep", nom: "Mise en place", soir: "21:00", taches: [{ id: "dyna", nom: "Sauce dynamite", quantite: "20 biberons" }] };
+  const sec = { id: "mep", nom: "Mise en place", soir: "21:00", taches: [{ id: "dyna", nom: "Sauce dynamite", quantite: "20 biberons", pourDemain: true }, { id: "hotte", nom: "Nettoyer la hotte" }] };
   assert.equal(R.modeSoir(sec, new Date(2026, 11, 5, 20, 59), "2026-12-05"), false);
   assert.equal(R.modeSoir(sec, new Date(2026, 11, 5, 21, 0), "2026-12-05"), true);
   assert.equal(R.modeSoir(sec, new Date(2026, 11, 6, 1, 0), "2026-12-05"), true);
@@ -183,8 +183,8 @@ test("mise en place : cochée l'après-midi, recomplétée le soir pour demain (
   assert.equal(taches[0].quantite, "20 biberons");
   let e = R.basculerCoche({ coches: {} }, "mep.dyna", "Karim", "15:00");
   e = R.basculerCoche(e, R.cleSoir("mep.dyna"), "Inès", "22:10");
-  assert.deepEqual(R.progression(taches, e), { faites: 1, total: 1, fini: true });
-  assert.deepEqual(R.pourDemain(taches, e), { faites: 1, total: 1 });
+  assert.deepEqual(R.progression(taches, e), { faites: 1, total: 2, fini: false });
+  assert.deepEqual(R.pourDemain(taches, e), { faites: 1, total: 1 }); // la hotte n'est pas "pour demain"
 });
 
 test("FAQ : recherche sans accents, tous les mots", () => {

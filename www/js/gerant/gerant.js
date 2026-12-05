@@ -115,7 +115,7 @@ function vueBilan() {
 function vueMiseEnPlace(c, cle, etat) {
   const sec = (c.sections || []).find((x) => x.soir);
   if (!sec) return "";
-  const l = R.tachesDuJour(c, planning(), cle, etat).filter((t) => t.section === sec.id);
+  const l = R.tachesDuJour(c, planning(), cle, etat).filter((t) => t.section === sec.id && t.pourDemain);
   if (!l.length) return "";
   const coches = etat.coches || {};
   const p = R.pourDemain(l, etat);
@@ -178,7 +178,7 @@ function vuePlanning() {
   const lignes = tachesPlanning(st.jourSel).map((t) =>
     `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}${t.avant ? ` <small class="avant">avant ${esc(t.avant.replace(":", "h"))}</small>` : ""}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
   return `<h1>Planning de la semaine</h1>
-    <p class="sous">Chaque tâche apparaît toute seule le jour J sur la tablette, dans la partie « Au calme ».</p>
+    <p class="sous">Chaque tâche apparaît toute seule le jour J sur la tablette, dans l’onglet « Tâches du jour ».</p>
     <div class="deux-col"><div class="liste-jours">${jours}</div>
       <div><h2>${nomJour[0].toUpperCase() + nomJour.slice(1)}</h2>
         ${lignes || `<p class="sous">Aucune tâche ce jour-là.</p>`}

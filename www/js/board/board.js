@@ -180,16 +180,22 @@ function dessiner() {
   const rappelFini = (s) => R.rappelTermine(s, maintenant, st.cle);
   const horaire = (t, fait) => R.etatHoraire(t, maintenant, st.cle, fait);
 
-  // Section ouverte : celle choisie ; sinon l'ouverture (rappel) avant 11h ; sinon la première partie pas finie.
-  if (!st.section || !sections.some((s) => s.id === st.section)) {
-    const nuitEnCours = sections.find((s) => R.nuitActive(s, maintenant));
-    const rappelEnCours = sections.find((s) => s.rappel && !rappelFini(s) && visibles(s.id).length);
-    const pasFinie = sections.find((s) => !s.rappel && !s.type && !s.nuit && visibles(s.id).some((t) => !coches[t.cle]));
-    st.section = (nuitEnCours || pasFinie || rappelEnCours || sections.find((s) => !s.rappel) || sections[0] || {}).id;
-  }
-  const sec = sections.find((s) => s.id === st.section) || {};
+  // Onglets visibles : le ménage de nuit n'apparaît que pendant la nuit (de minuit à 6h).
+  const visiblesNav = sections.filter((s) => !s.nuit || R.nuitActive(s, maintenant));
+  const DEMAIN = "__demain"; // vue spéciale ouverte par le bandeau bleu du soir
+  const secSoir = sections.find((s) => R.modeSoir(s, maintenant, st.cle));
+  if (st.section === DEMAIN && !secSoir) st.section = null;
 
-  const boutonsSections = sections.map((s) => {
+  // Onglet ouvert : celui choisi ; sinon le ménage la nuit ; sinon la première partie pas finie ; sinon l'ouverture.
+  if (st.section !== DEMAIN && (!st.section || !visiblesNav.some((s) => s.id === st.section))) {
+    const nuitEnCours = visiblesNav.find((s) => s.nuit);
+    const rappelEnCours = visiblesNav.find((s) => s.rappel && !s.nuit && !rappelFini(s) && visibles(s.id).length);
+    const pasFinie = visiblesNav.find((s) => !s.rappel && !s.type && !s.nuit && visibles(s.id).some((t) => !coches[t.cle]));
+    st.section = (nuitEnCours || pasFinie || rappelEnCours || visiblesNav.find((s) => !s.rappel) || visiblesNav[0] || {}).id;
+  }
+  const sec = st.section === DEMAIN ? secSoir : sections.find((s) => s.id === st.section) || {};
+
+  const boutonsSections = visiblesNav.map((s) => {
     let ok, droite, alerte = false;
     if (s.type === "releves") {
       const f = releves.filter((r) => saisis[r.cle]).length;
@@ -198,11 +204,8 @@ function dessiner() {
       droite = ok ? "OK" : `${f}/${releves.length}`;
     } else {
       const l = visibles(s.id);
-      const soir = R.modeSoir(s, maintenant, st.cle);
-      const f = l.filter((t) => coches[soir ? R.cleSoir(t.cle) : t.cle]).length;
+      const f = l.filter((t) => coches[t.cle]).length;
       ok = s.rappel ? rappelFini(s) : l.length > 0 && f === l.length;
-      if (soir) { droite = ok ? "OK" : `Demain ${f}/${l.length}`; const cls = s.id === st.section ? "active" : ok ? "ok" : "soir";
-        return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(s.nom || "")}</span><span>${droite}</span></button>`; }
       alerte = !s.rappel && l.some((t) => horaire(t, coches[t.cle]) === "retard");
       droite = ok ? "OK" : s.rappel ? "Rappel" : `${f}/${l.length}`;
     }
@@ -210,18 +213,11 @@ function dessiner() {
     return `<button class="section ${cls}" data-section="${esc(s.id)}"><span>${esc(s.nom || "")}</span><span>${alerte && !ok ? "⚠ " : ""}${droite}</span></button>`;
   }).join("");
 
+  // Contenu : les tâches directement, sans titre ni commentaire.
   let contenu;
-  let sousTitre = "";
-  if (sec.type === "releves") {
-    contenu = vueReleves(c, releves, saisis, horaire);
-    sousTitre = "Touchez une case pour noter la température";
-  } else {
-    const soir = R.modeSoir(sec, maintenant, st.cle);
-    contenu = (sec.consignes ? `<div class="consignes ${sec.nuit ? "jaune" : ""}"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
-    if (sec.nuit) sousTitre = `Points à respecter · affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
-    if (sec.soir) sousTitre = soir ? "Pour demain : soirée calme ? Recomplétez ce qui manque et cochez." : `À faire cet après-midi · à partir de ${esc(h(sec.soir))}, on recomplète pour demain`;
-    if (sec.rappel && sec.jusqua) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
-  }
+  if (sec.type === "releves") contenu = vueReleves(c, releves, saisis, horaire);
+  else if (st.section === DEMAIN) contenu = vueTaches(c, sec, visibles(sec.id).filter((t) => t.pourDemain), coches, horaire, true);
+  else contenu = vueTaches(c, sec, visibles(sec.id), coches, horaire, false);
 
   const pct = prog.total ? Math.round((prog.faites / prog.total) * 100) : 0;
   const sy = texteSynchro();
@@ -250,7 +246,6 @@ function dessiner() {
         <div class="pied-nav"><span class="etat-synchro ${sy.cls}">${sy.txt}</span><button class="lien-gerant" data-gerant>Gérant</button></div>
       </nav>
       <section class="zone">
-        <h2>${esc(sec.nom || "")}${sousTitre ? `<small class="sous-titre">${sousTitre}</small>` : ""}</h2>
         ${contenu}
       </section>
     </div>
@@ -261,13 +256,13 @@ function dessiner() {
 
 // Le soir, si la mise en place pour demain n'est pas finie : un bandeau de rappel qui ouvre l'onglet.
 function rappelSoir(c, sections, visibles, coches, maintenant) {
+  if (st.section === "__demain") return "";
   if (sections.some((s) => R.nuitActive(s, maintenant))) return "";
   const s = sections.find((x) => R.modeSoir(x, maintenant, st.cle));
-  if (!s || s.id === st.section) return "";
-  const l = visibles(s.id);
-  const p = R.pourDemain(l, { coches });
-  if (!l.length || p.faites === p.total) return "";
-  return `<button class="rappel-soir" data-section="${esc(s.id)}"><b>Soirée calme ?</b> Recomplète la ${esc((s.nom || "").toLowerCase())} pour demain · ${p.faites}/${p.total}<span>Voir →</span></button>`;
+  if (!s) return "";
+  const p = R.pourDemain(visibles(s.id), { coches });
+  if (!p.total || p.faites === p.total) return "";
+  return `<button class="rappel-soir" data-section="__demain"><b>Soirée calme ?</b> Recomplète la mise en place pour demain · ${p.faites}/${p.total}<span>Voir →</span></button>`;
 }
 
 // Tâches d'une partie, en colonnes par pôle (Cuisine | Salle). À faire en haut, faites en bas.
@@ -297,12 +292,16 @@ function vueTaches(c, sec, liste, coches, horaire, soir = false) {
   if (!poles.length) return `<p class="vide">Rien à faire dans cette partie aujourd’hui.</p>`;
   const colonnes = poles.map((cat) => {
     const vues = soir ? Object.fromEntries(liste.map((t) => [t.cle, coches[R.cleSoir(t.cle)]]).filter((x) => x[1])) : coches;
-    const l = R.trierColonne(liste.filter((t) => (cat ? t.cat === cat : !(t.cat in cats))), { coches: vues });
+    const duPole = liste.filter((t) => (cat ? t.cat === cat : !(t.cat in cats)));
+    const l = [...R.trierColonne(duPole.filter((t) => !t.pourDemain), { coches: vues }), ...R.trierColonne(duPole.filter((t) => t.pourDemain), { coches: vues })];
     const f = l.filter((t) => vues[t.cle]).length;
     const compte = sec.rappel ? "" : f === l.length ? "Terminé" : `${f}/${l.length}`;
+    const titre = soir ? `Pour demain · ${cat || "Autres"}` : cat || "Autres";
+    const avantSauces = l.filter((t) => !t.pourDemain || soir), sauces = soir ? [] : l.filter((t) => t.pourDemain);
     return `<div class="colonne" style="--cat:${esc(couleurCat(c, cat))}">
-      <div class="bandeau"><span>${esc(cat || "Autres")}</span><span>${compte}</span></div>
-      ${l.map(carte).join("")}</div>`;
+      <div class="bandeau ${soir ? "demain" : ""}"><span>${esc(titre)}</span><span>${compte}</span></div>
+      ${avantSauces.map(carte).join("")}
+      ${sauces.length ? `<div class="sous-bandeau">Sauces & garnitures</div>${sauces.map(carte).join("")}` : ""}</div>`;
   }).join("");
   return `<div class="colonnes n${poles.length}">${colonnes}</div>`;
 }

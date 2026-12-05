@@ -331,3 +331,8 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .rappel-soir b { color: #ffd38a; }
 .rappel-soir span { margin-left: auto; font-weight: 800; }
 .section.soir { border-color: #2a3f66; color: #2a3f66; }
+
+/* Mise en place fusionnée : séparateur des sauces ; vue "pour demain" */
+.sous-bandeau { grid-column: 1 / -1; margin: 6px 12px 0; padding: 6px 4px; font-size: 15px; font-weight: 800; color: var(--cat); border-bottom: 2px solid var(--cat); }
+.bandeau.demain { background: #2a3f66; }
+.zone { padding-top: 2px; }
