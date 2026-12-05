@@ -202,3 +202,10 @@ test("tâche d'un jour précis : seulement ce jour-là (nuit de lundi = lundi av
   assert.deepEqual(R.tachesDuJour(cfg, null, lundi, {}).map((x) => x.nom), ["Quotidien", "Hotte intérieur"]);
   assert.deepEqual(R.tachesDuJour(cfg, null, "2026-12-08", {}).map((x) => x.nom), ["Quotidien"]);
 });
+
+test("rappel sans heure limite (ménage de nuit) : jamais validé tout seul, hors progression", () => {
+  const sec = { id: "menage", nuit: true, rappel: true, taches: [{ id: "p1", nom: "Ne jamais mélanger les produits" }] };
+  assert.equal(R.rappelTermine(sec, new Date(2026, 11, 6, 3, 0), "2026-12-05"), false);
+  const taches = R.tachesDuJour({ sections: [sec] }, null, "2026-12-05", {});
+  assert.deepEqual(R.progression(taches, {}), { faites: 0, total: 0, fini: false });
+});

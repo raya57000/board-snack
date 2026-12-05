@@ -242,23 +242,40 @@
       "nom": "Fermeture",
       "taches": [
         {
-          "id": "f1",
-          "nom": "Éteindre et nettoyer friteuses",
+          "id": "mq1",
+          "nom": "Filtrer l’huile et contrôler sa qualité",
+          "cat": "Cuisine",
+          "consigne": "Selon la procédure de l’établissement"
+        },
+        {
+          "id": "mq2",
+          "nom": "Nettoyer la friteuse et ses surfaces extérieures",
           "cat": "Cuisine"
         },
         {
-          "id": "f2",
-          "nom": "Nettoyer la plancha",
+          "id": "mq3",
+          "nom": "Nettoyer le passe-burger",
           "cat": "Cuisine"
         },
         {
-          "id": "f3",
-          "nom": "Filmer et ranger les produits",
+          "id": "mq4",
+          "nom": "Nettoyer les portes des frigos",
+          "cat": "Cuisine",
+          "consigne": "Y compris celles du soubassement"
+        },
+        {
+          "id": "mq5",
+          "nom": "Nettoyer la grille de la hotte",
           "cat": "Cuisine"
         },
         {
-          "id": "f4",
-          "nom": "Laver le sol de la cuisine",
+          "id": "mq6",
+          "nom": "Vider et nettoyer le bac de récupération de la plancha",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "mq7",
+          "nom": "Balayer sous les plans de travail",
           "cat": "Cuisine"
         },
         {
@@ -300,208 +317,35 @@
       "nuit": true,
       "de": "00:30",
       "a": "06:00",
-      "consignes": "Cocher chaque tâche une fois terminée. Avant de nettoyer : appareils chauds sécurisés et refroidis. Bons produits et bons dosages, respecter le temps de contact, ne jamais mélanger les produits. Désinfecter poignées, boutons et zones de contact. Vérifier angles, dessous et derrière les équipements : aucune graisse ni déchet. Nettoyer siphons et évacuations selon le planning. Une anomalie ou une tâche impossible : laisser un mot au responsable.",
+      "consignes": "Une anomalie ou une tâche impossible : laisser un mot au responsable avec le bouton « Laisser un mot ».",
       "taches": [
         {
-          "id": "q1",
-          "nom": "Filtrer l’huile et contrôler sa qualité",
-          "cat": "Cuisine",
-          "consigne": "Selon la procédure de l’établissement"
-        },
-        {
-          "id": "q2",
-          "nom": "Nettoyer la friteuse et ses surfaces extérieures",
+          "id": "pt1",
+          "nom": "Désinfecter les poignées, boutons et zones de contact fréquentes",
           "cat": "Cuisine"
         },
         {
-          "id": "q3",
-          "nom": "Nettoyer le passe-burger",
+          "id": "pt2",
+          "nom": "Nettoyer les siphons et évacuations selon le planning prévu",
           "cat": "Cuisine"
         },
         {
-          "id": "q4",
-          "nom": "Nettoyer les portes des frigos",
-          "cat": "Cuisine",
-          "consigne": "Y compris celles du soubassement"
-        },
-        {
-          "id": "q5",
-          "nom": "Nettoyer la grille de la hotte",
+          "id": "pt3",
+          "nom": "Vérifier angles, dessous et derrière les équipements : aucune graisse ni déchet",
           "cat": "Cuisine"
         },
         {
-          "id": "q6",
-          "nom": "Vider et nettoyer le bac de récupération de la plancha",
+          "id": "pt4",
+          "nom": "Bons produits et bons dosages, respecter le temps de contact, ne jamais mélanger les produits",
           "cat": "Cuisine"
         },
         {
-          "id": "q7",
-          "nom": "Balayer sous les plans de travail",
+          "id": "pt5",
+          "nom": "Avant nettoyage : sécuriser les appareils chauds, respecter refroidissement et consignation",
           "cat": "Cuisine"
-        },
-        {
-          "id": "lu1",
-          "nom": "Nettoyer l’intérieur de la hotte",
-          "cat": "Cuisine",
-          "consigne": "Lundi · selon la procédure, après refroidissement",
-          "jours": [
-            1
-          ]
-        },
-        {
-          "id": "lu2",
-          "nom": "Nettoyer l’arrière du réfrigérateur",
-          "cat": "Cuisine",
-          "consigne": "Lundi · retirer poussières et débris accessibles",
-          "jours": [
-            1
-          ]
-        },
-        {
-          "id": "ma1",
-          "nom": "Nettoyer toutes les étagères de la cuisine et de la plonge",
-          "cat": "Cuisine",
-          "consigne": "Mardi",
-          "jours": [
-            2
-          ]
-        },
-        {
-          "id": "ma2",
-          "nom": "Nettoyer le bas des plans de travail",
-          "cat": "Cuisine",
-          "consigne": "Mardi",
-          "jours": [
-            2
-          ]
-        },
-        {
-          "id": "ma3",
-          "nom": "Nettoyer l’intérieur des réfrigérateurs",
-          "cat": "Cuisine",
-          "consigne": "Mardi · produits protégés et remis au froid rapidement",
-          "jours": [
-            2
-          ]
-        },
-        {
-          "id": "me1",
-          "nom": "Nettoyer la salamandre",
-          "cat": "Cuisine",
-          "consigne": "Mercredi",
-          "jours": [
-            3
-          ]
-        },
-        {
-          "id": "me2",
-          "nom": "Nettoyer les étagères de la cuisine",
-          "cat": "Cuisine",
-          "consigne": "Mercredi",
-          "jours": [
-            3
-          ]
-        },
-        {
-          "id": "me3",
-          "nom": "Nettoyer le micro-ondes",
-          "cat": "Cuisine",
-          "consigne": "Mercredi · intérieur et extérieur",
-          "jours": [
-            3
-          ]
-        },
-        {
-          "id": "je1",
-          "nom": "Nettoyer les revêtements inox des murs et les plinthes",
-          "cat": "Cuisine",
-          "consigne": "Jeudi",
-          "jours": [
-            4
-          ]
-        },
-        {
-          "id": "je2",
-          "nom": "Nettoyer entièrement la rizière / le cuiseur à riz",
-          "cat": "Cuisine",
-          "consigne": "Jeudi",
-          "jours": [
-            4
-          ]
-        },
-        {
-          "id": "ve1",
-          "nom": "Nettoyer sous les îlots centraux",
-          "cat": "Cuisine",
-          "consigne": "Vendredi",
-          "jours": [
-            5
-          ]
-        },
-        {
-          "id": "ve2",
-          "nom": "Laver et désinfecter les poubelles",
-          "cat": "Cuisine",
-          "consigne": "Vendredi",
-          "jours": [
-            5
-          ]
-        },
-        {
-          "id": "ve3",
-          "nom": "Nettoyer le garage / la zone de stockage extérieure",
-          "cat": "Cuisine",
-          "consigne": "Vendredi",
-          "jours": [
-            5
-          ]
-        },
-        {
-          "id": "sa1",
-          "nom": "Nettoyer les étagères de la plonge",
-          "cat": "Cuisine",
-          "consigne": "Samedi",
-          "jours": [
-            6
-          ]
-        },
-        {
-          "id": "sa2",
-          "nom": "Nettoyer l’intérieur des réfrigérateurs",
-          "cat": "Cuisine",
-          "consigne": "Samedi",
-          "jours": [
-            6
-          ]
-        },
-        {
-          "id": "sa3",
-          "nom": "Nettoyer sous le plan de travail de la plonge",
-          "cat": "Cuisine",
-          "consigne": "Samedi",
-          "jours": [
-            6
-          ]
-        },
-        {
-          "id": "di1",
-          "nom": "Nettoyer complètement la friteuse",
-          "cat": "Cuisine",
-          "consigne": "Dimanche · cuve, éléments accessibles et extérieur, selon procédure",
-          "jours": [
-            7
-          ]
-        },
-        {
-          "id": "di2",
-          "nom": "Nettoyer derrière et autour de la friteuse et de la plancha",
-          "cat": "Cuisine",
-          "consigne": "Dimanche",
-          "jours": [
-            7
-          ]
         }
-      ]
+      ],
+      "rappel": true
     }
   ],
   "releves": [

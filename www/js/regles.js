@@ -66,7 +66,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   if (sectionHebdo) {
     const duJour = (planning && planning.jours && planning.jours[String(jourSemaine(cle))]) || [];
     for (const t of duJour) {
-      liste.push({ cle: `hebdo.${t.id}`, nom: t.nom, cat: t.cat, section: sectionHebdo.id, reportee: false, avant: t.avant || "" });
+      liste.push({ cle: `hebdo.${t.id}`, nom: t.nom, cat: t.cat, section: sectionHebdo.id, reportee: false, avant: t.avant || "", consigne: t.consigne || "" });
     }
   }
   return liste;
@@ -162,7 +162,7 @@ export function memosDuJour(memos, cle) {
 // Une section "rappel" (ex. ouverture) est une liste à relire, sans coche.
 // Elle est considérée comme terminée à partir de son heure limite (ex. 11:00) du jour en cours.
 export function rappelTermine(section, maintenant, cleDuJour) {
-  if (!section || !section.rappel) return false;
+  if (!section || !section.rappel || !section.jusqua) return false; // sans heure limite : simple liste à relire (ex. ménage de nuit)
   if (dateVersCle(maintenant) !== cleDuJour) return true; // après minuit avec une bascule plus tardive
   const min = maintenant.getHours() * 60 + maintenant.getMinutes();
   return min >= minutes(section.jusqua || "11:00");

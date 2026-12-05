@@ -217,10 +217,10 @@ function dessiner() {
     sousTitre = "Touchez une case pour noter la température";
   } else {
     const soir = R.modeSoir(sec, maintenant, st.cle);
-    contenu = (sec.consignes ? `<div class="consignes"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
+    contenu = (sec.consignes ? `<div class="consignes ${sec.nuit ? "jaune" : ""}"><b>Consignes</b><p>${esc(sec.consignes)}</p></div>` : "") + vueTaches(c, sec, visibles(sec.id), coches, horaire, soir);
+    if (sec.nuit) sousTitre = `Points à respecter · affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
     if (sec.soir) sousTitre = soir ? "Pour demain : soirée calme ? Recomplétez ce qui manque et cochez." : `À faire cet après-midi · à partir de ${esc(h(sec.soir))}, on recomplète pour demain`;
-    if (sec.nuit) sousTitre = `Affiché automatiquement de ${esc(h(sec.de || "00:30"))} à ${esc(h(sec.a || "06:00"))}`;
-    if (sec.rappel) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
+    if (sec.rappel && sec.jusqua) sousTitre = rappelFini(sec) ? "Validé automatiquement" : `Rappel, rien à cocher · passe en OK à ${esc(h(sec.jusqua || "11:00"))}`;
   }
 
   const pct = prog.total ? Math.round((prog.faites / prog.total) * 100) : 0;
@@ -243,7 +243,7 @@ function dessiner() {
     </header>
     ${prog.fini ? `<div class="bravo">Bravo l’équipe, tout est fait pour aujourd’hui !</div>` : ""}
     ${rappelSoir(c, sections, visibles, coches, maintenant)}
-    ${memosJour.length ? `<div class="memo">${memosJour.map((m) => `<p><b>${esc(m.auteur || "Gérant")}</b>${esc(m.texte)}</p>`).join("")}</div>` : ""}
+    ${memosJour.length ? `<div class="memo"><svg class="punaise" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><div>${memosJour.map((m) => `<p><b>${esc(m.auteur || "Gérant")}</b>${esc(m.texte)}</p>`).join("")}</div></div>` : ""}
     <div class="corps">
       <nav>
         <div class="sections">${boutonsSections}</div>

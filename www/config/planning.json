@@ -2,76 +2,112 @@
   "jours": {
     "1": [
       {
-        "id": "l1",
-        "nom": "Nettoyer la hotte",
-        "cat": "Cuisine"
+        "id": "lu1",
+        "nom": "Nettoyer l’intérieur de la hotte",
+        "cat": "Cuisine",
+        "consigne": "selon la procédure, après refroidissement"
       },
       {
-        "id": "l2",
-        "nom": "Vider le bac à graisse",
-        "cat": "Cuisine"
-      },
-      {
-        "id": "l3",
-        "nom": "Nettoyer derrière les frigos",
-        "cat": "Cuisine"
+        "id": "lu2",
+        "nom": "Nettoyer l’arrière du réfrigérateur",
+        "cat": "Cuisine",
+        "consigne": "retirer poussières et débris accessibles"
       }
     ],
     "2": [
       {
-        "id": "m1",
-        "nom": "Détartrer la machine à café",
-        "cat": "Salle"
+        "id": "ma1",
+        "nom": "Nettoyer toutes les étagères de la cuisine et de la plonge",
+        "cat": "Cuisine"
       },
       {
-        "id": "m2",
-        "nom": "Laver les vitres",
-        "cat": "Salle"
+        "id": "ma2",
+        "nom": "Nettoyer le bas des plans de travail",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "ma3",
+        "nom": "Nettoyer l’intérieur des réfrigérateurs",
+        "cat": "Cuisine",
+        "consigne": "produits protégés et remis au froid rapidement"
       }
     ],
     "3": [
       {
         "id": "me1",
-        "nom": "Nettoyer les joints des frigos",
+        "nom": "Nettoyer la salamandre",
         "cat": "Cuisine"
       },
       {
         "id": "me2",
-        "nom": "Ranger la réserve",
+        "nom": "Nettoyer les étagères de la cuisine",
         "cat": "Cuisine"
+      },
+      {
+        "id": "me3",
+        "nom": "Nettoyer le micro-ondes",
+        "cat": "Cuisine",
+        "consigne": "intérieur et extérieur"
       }
     ],
     "4": [
       {
-        "id": "j1",
-        "nom": "Nettoyer derrière le frigo boissons",
-        "cat": "Salle"
+        "id": "je1",
+        "nom": "Nettoyer les revêtements inox des murs et les plinthes",
+        "cat": "Cuisine"
       },
       {
-        "id": "j2",
-        "nom": "Laver les bacs à sauce à fond",
+        "id": "je2",
+        "nom": "Nettoyer entièrement la rizière / le cuiseur à riz",
         "cat": "Cuisine"
       }
     ],
     "5": [
       {
-        "id": "v1",
-        "nom": "Changer l’huile des friteuses",
+        "id": "ve1",
+        "nom": "Nettoyer sous les îlots centraux",
         "cat": "Cuisine"
       },
       {
-        "id": "v2",
-        "nom": "Nettoyer les toilettes à fond",
-        "cat": "Salle"
+        "id": "ve2",
+        "nom": "Laver et désinfecter les poubelles",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "ve3",
+        "nom": "Nettoyer le garage / la zone de stockage extérieure",
+        "cat": "Cuisine"
       }
     ],
     "6": [
       {
-        "id": "s1",
-        "nom": "Laver les chaises",
-        "cat": "Salle"
+        "id": "sa1",
+        "nom": "Nettoyer les étagères de la plonge",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "sa2",
+        "nom": "Nettoyer l’intérieur des réfrigérateurs",
+        "cat": "Cuisine"
+      },
+      {
+        "id": "sa3",
+        "nom": "Nettoyer sous le plan de travail de la plonge",
+        "cat": "Cuisine"
       }
     ],
-    "7": []
+    "7": [
+      {
+        "id": "di1",
+        "nom": "Nettoyer complètement la friteuse",
+        "cat": "Cuisine",
+        "consigne": "cuve, éléments accessibles et extérieur, selon procédure"
+      },
+      {
+        "id": "di2",
+        "nom": "Nettoyer derrière et autour de la friteuse et de la plancha",
+        "cat": "Cuisine"
+      }
+    ]
   }
 }
