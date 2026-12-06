@@ -96,11 +96,35 @@ function choisirPrenom(prenom) {
 
 // --- Actions ---
 function taper(cleTache) {
+  if (cleTache.startsWith("huile.soir.")) { ouvrirHuile(cleTache.slice("huile.soir.".length)); return; }
   const maintenant = Date.now();
   if (maintenant - (derniersTaps.get(cleTache) || 0) < 600) return; // deux taps trop rapprochés = un seul
   derniersTaps.set(cleTache, maintenant);
   if (st.etat.coches && st.etat.coches[cleTache]) { changerEtat(R.basculerCoche(st.etat, cleTache, "", "")); return; }
   avecPrenom((p) => changerEtat(R.basculerCoche(st.etat, cleTache, p, heureCourte())));
+}
+
+// Test d'huile du soir : on tape le % de composés polaires lu sur le testeur.
+function ouvrirHuile(friteuse) {
+  avecPrenom(() => {
+    const deja = (st.etat.huile || {})[friteuse];
+    st.fenetre = { type: "huile", friteuse, saisie: deja ? String(deja.valeur).replace(".", ",") : "", erreur: "" };
+    dessiner();
+  });
+}
+function toucheHuile(t) {
+  const f = st.fenetre;
+  f.erreur = "";
+  if (t === "efface") f.saisie = f.saisie.slice(0, -1);
+  else if (t === "virgule") { if (!f.saisie.includes(",")) f.saisie += f.saisie ? "," : "0,"; }
+  else if (t === "valider") {
+    const v = R.lirePourcentage(f.saisie);
+    if (v === null) { f.erreur = "Pourcentage pas valable"; dessiner(); return; }
+    st.fenetre = null;
+    changerEtat(R.noterHuile(st.etat, f.friteuse, v, st.etat.equipe, heureCourte()));
+    return;
+  } else if (f.saisie.replace(",", "").length < 3) f.saisie += t;
+  dessiner();
 }
 
 function ouvrirTemperature(cleReleve) {
@@ -273,6 +297,15 @@ function vueTaches(c, sec, liste, coches, horaire, soir = false) {
     if (t.rappel) return `<div class="carte rappel" style="--cat:${esc(couleurCat(c, t.cat))}"><span class="puce"></span><span class="txt"><strong>${esc(t.nom)}</strong></span></div>`;
     const cle = soir ? R.cleSoir(t.cle) : t.cle;
     const fait = coches[cle];
+    if (t.huile === "soir") {
+      const v = (st.etat.huile || {})[t.friteuse];
+      const seuil = Number((c.huile || {}).seuil) || 20;
+      const trop = v && v.valeur > seuil;
+      const txt = v ? `${String(v.valeur).replace(".", ",")} % · ${trop ? "à changer demain matin" : "bonne"} · ${v.par} ${v.heure}` : t.consigne;
+      return `<div class="carte ${v ? (trop ? "huile-trop" : "faite") : ""}" style="--cat:${esc(couleurCat(c, t.cat))}">
+        <button class="tap" data-tache="${esc(t.cle)}"><span class="rond pct">${v ? esc(String(v.valeur).replace(".", ",")) + "%" : "%"}</span>
+        <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(txt)}</small></span></button></div>`;
+    }
     const hr = soir ? "" : horaire(t, fait);
     const aprem = coches[t.cle];
     const q = t.quantite ? `${t.quantite} · ` : "";
@@ -281,7 +314,7 @@ function vueTaches(c, sec, liste, coches, horaire, soir = false) {
       : [t.quantite, t.consigne,
           hr === "retard" ? `En retard · prévu avant ${h(t.avant)}` : t.avant ? `avant ${h(t.avant)}` : "",
           t.reportee ? "Reportée d’hier" : ""].filter(Boolean).join(" · ") || "À faire";
-    return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
+    return `<div class="carte ${fait ? "faite" : ""} ${t.reportee ? "reportee" : ""} ${t.changer && !fait ? "huile-changer" : ""} ${hr}" style="--cat:${esc(couleurCat(c, t.cat))}">
         <button class="tap" data-tache="${esc(cle)}" role="checkbox" aria-checked="${fait ? "true" : "false"}">
           <span class="rond">${fait ? COCHE : ""}</span>
           <span class="txt"><strong>${esc(t.nom)}</strong><small>${esc(detail)}</small></span>
@@ -371,6 +404,20 @@ function fenetre(c) {
       <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-publier-manque>Ajouter à la liste</button></div></div></div>`;
   }
   if (f.type === "faq") return vueFaq();
+  if (f.type === "huile") {
+    const fr = ((c.huile || {}).friteuses || []).find((x) => x.id === f.friteuse) || {};
+    const seuil = Number((c.huile || {}).seuil) || 20;
+    const v = R.lirePourcentage(f.saisie);
+    const trop = v !== null && v > seuil;
+    const touches = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "efface", "0", "virgule"];
+    const lib = { efface: "⌫", virgule: "," };
+    return `<div class="voile"><div class="fenetre pave temp"><h3>Huile · ${esc(fr.nom || "")}</h3>
+      <p class="sous">% de composés polaires lu sur le testeur · à changer au-dessus de ${seuil} %</p>
+      <div class="affichage ${trop ? "hors" : ""}">${esc(f.saisie || "—")} <span>%</span></div>
+      <p class="info ${trop ? "alerte-txt" : ""}">${trop ? "Plus de " + seuil + " % : l’équipe du matin changera l’huile." : esc(f.erreur)}</p>
+      <div class="touches">${touches.map((t) => `<button data-touche-huile="${t}">${lib[t] || t}</button>`).join("")}</div>
+      <div class="actions"><button class="annuler" data-fermer>Annuler</button><button class="plein" data-touche-huile="valider">Valider</button></div></div></div>`;
+  }
   if (f.type === "temp") {
     const r = R.relevesDuJour(c).find((x) => x.cle === f.cle) || {};
     const v = R.lireTemperature(f.saisie);
@@ -413,6 +460,7 @@ document.addEventListener("click", (e) => {
   else if (b.hasAttribute("data-faq")) { st.fenetre = { type: "faq", recherche: "", ouverte: null }; dessiner(); }
   else if (d.faqQ) { st.fenetre.ouverte = st.fenetre.ouverte === d.faqQ ? null : d.faqQ; dessiner(); }
   else if (d.toucheTemp) toucheTemperature(d.toucheTemp);
+  else if (d.toucheHuile) toucheHuile(d.toucheHuile);
   else if (b.hasAttribute("data-prenom")) { st.apresPrenom = null; st.fenetre = { type: "prenom" }; dessiner(); }
   else if (d.choix) choisirPrenom(d.choix);
   else if (b.hasAttribute("data-fermer")) { st.apresPrenom = null; fermer(); }

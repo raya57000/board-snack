@@ -336,3 +336,12 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .sous-bandeau { grid-column: 1 / -1; margin: 6px 12px 0; padding: 6px 4px; font-size: 15px; font-weight: 800; color: var(--cat); border-bottom: 2px solid var(--cat); }
 .bandeau.demain { background: #2a3f66; }
 .zone { padding-top: 2px; }
+
+/* Huile : test du soir et consigne du matin */
+.rond.pct { font-size: 13px; font-weight: 800; color: var(--brun-doux); border-style: dashed; }
+.carte.faite .rond.pct { color: #fff; border-style: solid; }
+.carte.huile-trop { background: #fde4e1; border-color: #e0786b; }
+.carte.huile-trop small, .carte.huile-trop .rond.pct { color: #b3261e; font-weight: 800; }
+.carte.huile-changer { background: #fde4e1; border-color: #e0786b; }
+.carte.huile-changer strong { color: #8c1d16; }
+.carte.huile-changer small { color: #b3261e; font-weight: 800; }

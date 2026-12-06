@@ -64,102 +64,124 @@
           "id": "hotte",
           "nom": "Nettoyer la hotte",
           "cat": "Cuisine",
-          "avant": "11:00"
+          "avant": "18:00"
         },
         {
           "id": "poulet",
           "nom": "Préparer le poulet",
           "cat": "Cuisine",
-          "consigne": "Hygiène : séparer le cru et le prêt à consommer",
-          "avant": "11:00"
-        },
-        {
-          "id": "bainmarie",
-          "nom": "Vidanger le bain-marie et le mettre en chauffe",
-          "cat": "Cuisine",
-          "consigne": "Réglage 5",
-          "avant": "11:00"
-        },
-        {
-          "id": "bainmarie2",
-          "nom": "Passer le bain-marie sur 2",
-          "cat": "Cuisine",
-          "consigne": "Quand la sauce Raya est chaude",
-          "avant": "11:00"
-        },
-        {
-          "id": "pains",
-          "nom": "Préparer les pains à burger",
-          "cat": "Cuisine",
-          "consigne": "Les ouvrir à l’avance, sur l’étagère prévue",
-          "avant": "11:00"
-        },
-        {
-          "id": "steaks",
-          "nom": "Steaks en décongélation",
-          "cat": "Cuisine",
-          "consigne": "Minimum 4 bacs · étiquetés et datés",
-          "avant": "11:00"
-        },
-        {
-          "id": "bacon",
-          "nom": "Bacon en décongélation",
-          "cat": "Cuisine",
-          "consigne": "Toujours 4 bacs · étiquetés et datés",
-          "avant": "11:00"
-        },
-        {
-          "id": "broch-poulet",
-          "nom": "Brochettes de poulet en décongélation",
-          "cat": "Cuisine",
-          "consigne": "Toujours 1 boîte · étiquetée et datée",
-          "avant": "11:00"
-        },
-        {
-          "id": "broch-boeuf",
-          "nom": "Brochettes de bœuf en décongélation",
-          "cat": "Cuisine",
-          "consigne": "Toujours 1 boîte · étiquetée et datée",
-          "avant": "11:00"
-        },
-        {
-          "id": "poutines",
-          "nom": "Vérifier et compléter les poutines",
-          "cat": "Cuisine",
-          "avant": "11:00"
+          "avant": "18:00"
         },
         {
           "id": "boites-burgers",
           "nom": "Réapprovisionner les boîtes à burgers",
           "cat": "Cuisine",
-          "avant": "11:00"
+          "avant": "18:00"
         },
         {
-          "id": "boites-frites",
-          "nom": "Réapprovisionner les boîtes à frites",
+          "id": "poutines",
+          "nom": "Réapprovisionner les poutines",
           "cat": "Cuisine",
-          "avant": "11:00"
+          "avant": "18:00"
         },
         {
-          "id": "papier",
-          "nom": "Remplir le distributeur de papier",
+          "id": "boites-sushi",
+          "nom": "Réapprovisionner les boîtes à sushi",
           "cat": "Cuisine",
-          "consigne": "La clé est dans l’armoire rouge",
-          "avant": "11:00"
+          "avant": "18:00"
+        },
+        {
+          "id": "sachets-side",
+          "nom": "Réapprovisionner les sachets à side",
+          "cat": "Cuisine",
+          "avant": "18:00"
+        },
+        {
+          "id": "cornets",
+          "nom": "Réapprovisionner les cornets de frites",
+          "cat": "Cuisine",
+          "avant": "18:00"
         },
         {
           "id": "bobines",
           "nom": "Bobines de papier d’avance",
           "cat": "Cuisine",
-          "consigne": "Toujours en avoir prêtes à installer",
-          "avant": "11:00"
+          "avant": "18:00"
         },
         {
-          "id": "tour",
-          "nom": "Faire le tour du poste",
+          "id": "papier",
+          "nom": "Remplir le distributeur de papier",
           "cat": "Cuisine",
-          "consigne": "Compléter tout ce qui manque avant le service",
-          "avant": "11:00"
+          "avant": "18:00"
+        },
+        {
+          "id": "steaks",
+          "nom": "Décongeler les steaks",
+          "cat": "Cuisine",
+          "consigne": "3 bacs + 3 paquets en dégel",
+          "avant": "18:00"
+        },
+        {
+          "id": "bacon",
+          "nom": "Bacon en dégel",
+          "cat": "Cuisine",
+          "consigne": "Toujours 4 en dégel",
+          "avant": "18:00"
+        },
+        {
+          "id": "brochettes",
+          "nom": "Brochettes en dégel",
+          "cat": "Cuisine",
+          "consigne": "1 bœuf + 1 poulet",
+          "avant": "18:00"
+        },
+        {
+          "id": "frigo-boissons-plein",
+          "nom": "Remplir complètement le frigo à boissons",
+          "cat": "Salle",
+          "avant": "15:00"
+        },
+        {
+          "id": "frigo-boissons",
+          "nom": "Réapprovisionner le frigo à boissons",
+          "cat": "Salle",
+          "avant": "18:00"
+        },
+        {
+          "id": "sauces-salle",
+          "nom": "Remplir les sauces",
+          "cat": "Salle"
+        },
+        {
+          "id": "fourchettes",
+          "nom": "Remplir les fourchettes",
+          "cat": "Salle"
+        },
+        {
+          "id": "serviettes",
+          "nom": "Remplir les serviettes",
+          "cat": "Salle"
+        },
+        {
+          "id": "bobine-salle",
+          "nom": "Changer la bobine si vide",
+          "cat": "Salle"
+        },
+        {
+          "id": "canettes",
+          "nom": "Recharger les packs de canettes",
+          "cat": "Salle",
+          "consigne": "2 d’avance à chaque fois"
+        },
+        {
+          "id": "etagere-entree",
+          "nom": "Réapprovisionner l’étagère de l’entrée cuisine",
+          "cat": "Salle"
+        },
+        {
+          "id": "cartons-burger",
+          "nom": "Sauce burger : 2 cartons d’avance",
+          "cat": "Salle"
         },
         {
           "id": "burger",
@@ -245,7 +267,7 @@
       "taches": [
         {
           "id": "mq1",
-          "nom": "Filtrer l’huile et contrôler sa qualité",
+          "nom": "Filtrer l’huile",
           "cat": "Cuisine",
           "consigne": "Selon la procédure de l’établissement"
         },
@@ -413,5 +435,29 @@
       "min": 0,
       "max": 4
     }
-  ]
+  ],
+  "huile": {
+    "seuil": 20,
+    "matin": {
+      "section": "miseenplace",
+      "avant": "10:30"
+    },
+    "soir": {
+      "section": "fermeture"
+    },
+    "friteuses": [
+      {
+        "id": "metro",
+        "nom": "Friteuse Métro"
+      },
+      {
+        "id": "frites",
+        "nom": "Friteuse frites"
+      },
+      {
+        "id": "poulet",
+        "nom": "Friteuse poulet"
+      }
+    ]
+  }
 }

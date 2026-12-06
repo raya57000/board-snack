@@ -57,6 +57,7 @@ export function tachesDuJour(config, planning, cle, etat) {
   for (const r of (etat && etat.reportees) || []) {
     liste.push({ cle: r.cle, nom: r.nom, cat: r.cat, section: r.section, reportee: true, de: r.de });
   }
+  liste.push(...tachesHuile(config, etat)); // en tête : l'huile du matin est la première chose à faire
   for (const s of sections) {
     for (const t of s.taches || []) {
       if (Array.isArray(t.jours) && !t.jours.includes(jourSemaine(cle))) continue; // tâche d'un jour précis (ex. ménage du lundi)
@@ -87,13 +88,14 @@ export function calculerReports(config, planning, cleAujourdhui, etatVeille) {
   const coches = etatVeille.coches || {};
   const ignorees = etatVeille.ignorees || {};
   return hier
-    .filter((t) => !t.reportee && !t.rappel && !t.nuit && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
+    .filter((t) => !t.reportee && !t.rappel && !t.nuit && !t.huile && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
     .map((t) => ({ cle: `rep.${t.cle}`, nom: t.nom, cat: t.cat, section: t.section, de: cleVeille }));
 }
 
 // État vierge d'un nouveau jour (les coches repartent de zéro à la bascule).
 export function nouvelEtat(config, planning, cle, etatVeille) {
-  return { jour: cle, coches: {}, ignorees: {}, reportees: calculerReports(config, planning, cle, etatVeille), equipe: "" };
+  return { jour: cle, coches: {}, ignorees: {}, reportees: calculerReports(config, planning, cle, etatVeille), equipe: "",
+    huileVeille: (etatVeille && etatVeille.huile) || {} };
 }
 
 // --- Coches -----------------------------------------------------------
@@ -280,4 +282,44 @@ export function chercherFaq(items, recherche) {
   const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
   if (!mots.length) return items || [];
   return (items || []).filter((it) => { const t = sansAccents(`${it.q} ${it.r} ${it.cat || ""}`); return mots.every((m) => t.includes(m)); });
+}
+
+// --- Huile des friteuses ---
+// Le soir (fermeture) : on teste chaque friteuse et on note le % de composés polaires.
+// Le lendemain matin (mise en place, avant 10h30) : changer si > seuil (20 %), sinon simple vérification.
+
+export function tachesHuile(config, etat) {
+  const h = config && config.huile;
+  if (!h || !(h.friteuses || []).length) return [];
+  const seuil = Number(h.seuil) || 20;
+  const veille = (etat && etat.huileVeille) || {};
+  const liste = [];
+  for (const f of h.friteuses) {
+    const v = veille[f.id];
+    const pct = v ? `${String(v.valeur).replace(".", ",")} %` : "";
+    const changer = v && v.valeur > seuil;
+    liste.push({
+      cle: `huile.matin.${f.id}`, section: h.matin.section, cat: f.cat || "Cuisine", avant: h.matin.avant || "", huile: "matin",
+      nom: changer ? `Changer l’huile · ${f.nom}` : v ? `Vérifier l’huile · ${f.nom}` : `Tester l’huile · ${f.nom}`,
+      consigne: changer ? `Hier soir : ${pct} (plus de ${seuil} %)` : v ? `Hier soir : ${pct} · pas besoin de changer` : "Pas testée hier soir : tester avant de démarrer",
+      changer: !!changer, reportee: false,
+    });
+    liste.push({ cle: `huile.soir.${f.id}`, section: h.soir.section, cat: f.cat || "Cuisine", avant: h.soir.avant || "", huile: "soir",
+      friteuse: f.id, nom: `Tester l’huile · ${f.nom}`, consigne: "Fin de service : noter le % du testeur", reportee: false });
+  }
+  return liste;
+}
+
+// "18", "18,5" -> nombre entre 0 et 60 ; sinon null
+export function lirePourcentage(texte) {
+  const t = String(texte ?? "").trim().replace(",", ".");
+  if (!/^\d{1,2}(\.\d)?$/.test(t)) return null;
+  const v = Number(t);
+  return v >= 0 && v <= 60 ? v : null;
+}
+
+// Noter le test du soir : la valeur sert le lendemain matin, et la tâche du soir est cochée.
+export function noterHuile(etat, friteuse, valeur, par, heure) {
+  return { ...etat, huile: { ...(etat.huile || {}), [friteuse]: { valeur, par: par || "", heure } },
+    coches: { ...(etat.coches || {}), [`huile.soir.${friteuse}`]: { par: par || "", heure } } };
 }

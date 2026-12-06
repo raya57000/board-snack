@@ -209,3 +209,23 @@ test("rappel sans heure limite (ménage de nuit) : jamais validé tout seul, hor
   const taches = R.tachesDuJour({ sections: [sec] }, null, "2026-12-05", {});
   assert.deepEqual(R.progression(taches, {}), { faites: 0, total: 0, fini: false });
 });
+
+test("huile : test du soir -> consigne du lendemain matin (changer si > 20 %)", () => {
+  const cfg = { huile: { seuil: 20, matin: { section: "mep", avant: "10:30" }, soir: { section: "fer" },
+    friteuses: [{ id: "metro", nom: "Friteuse Métro" }, { id: "frites", nom: "Friteuse frites" }, { id: "poulet", nom: "Friteuse poulet" }] },
+    sections: [{ id: "mep", taches: [] }, { id: "fer", taches: [] }] };
+  let samedi = R.nouvelEtat(cfg, null, "2026-12-05", null);
+  const matin = R.tachesDuJour(cfg, null, "2026-12-05", samedi).filter((x) => x.huile === "matin");
+  assert.deepEqual(matin.map((x) => x.nom), ["Tester l’huile · Friteuse Métro", "Tester l’huile · Friteuse frites", "Tester l’huile · Friteuse poulet"]);
+  samedi = R.noterHuile(samedi, "metro", 23, "Zahid", "23:40");
+  samedi = R.noterHuile(samedi, "frites", 20, "Zahid", "23:41");
+  assert.ok(samedi.coches["huile.soir.metro"]);
+  const dimanche = R.nouvelEtat(cfg, null, "2026-12-06", samedi);
+  const m = R.tachesDuJour(cfg, null, "2026-12-06", dimanche).filter((x) => x.huile === "matin");
+  assert.equal(m[0].nom, "Changer l’huile · Friteuse Métro"); assert.equal(m[0].changer, true); assert.match(m[0].consigne, /23 %/);
+  assert.equal(m[1].nom, "Vérifier l’huile · Friteuse frites"); // 20 % pile : pas besoin de changer
+  assert.equal(m[2].nom, "Tester l’huile · Friteuse poulet");
+  assert.equal(m[0].avant, "10:30");
+  assert.equal(R.calculerReports(cfg, null, "2026-12-07", dimanche).length, 0); // jamais reportées
+  assert.equal(R.lirePourcentage("18,5"), 18.5); assert.equal(R.lirePourcentage("abc"), null); assert.equal(R.lirePourcentage("90"), null);
+});

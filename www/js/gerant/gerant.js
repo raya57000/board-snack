@@ -107,6 +107,7 @@ function vueBilan() {
       <div><h2>Températures</h2>${alertesTemp || `<p class="sous">Toutes relevées et dans les normes.</p>`}
         ${b.menage.total ? `<h2 class="espace">Ménage de nuit : ${b.menage.faites}/${b.menage.total}</h2>${b.menage.nonFaites.map((t) => `<div class="recap"><span>${pastille(t.cat)}${esc(t.nom)}</span><span>pas fait</span></div>`).join("") || `<p class="sous">Tout est fait.</p>`}` : ""}
         ${vueMiseEnPlace(c, cle, etat)}
+        ${vueHuile(c, etat)}
         <h2 class="espace">Qui a fait quoi</h2><div class="qui">${qui}</div></div>
     </div>`;
 }
@@ -125,6 +126,19 @@ function vueMiseEnPlace(c, cle, etat) {
     return `<div class="recap ${sr ? "faite" : ""}"><span>${esc(t.nom)}${t.quantite ? ` <small class="sous">${esc(t.quantite)}</small>` : ""}</span><span>${esc(txt)}</span></div>`;
   }).join("");
   return `<h2 class="espace">Mise en place pour demain : ${p.faites}/${p.total}</h2>${lignes}`;
+}
+
+// Huile : test du soir de chaque friteuse
+function vueHuile(c, etat) {
+  const h = c.huile;
+  if (!h) return "";
+  const seuil = Number(h.seuil) || 20;
+  const lignes = (h.friteuses || []).map((f) => {
+    const v = (etat.huile || {})[f.id];
+    const trop = v && v.valeur > seuil;
+    return `<div class="recap ${v ? (trop ? "rouge" : "faite") : ""}"><span>${esc(f.nom)}</span><span>${v ? `${esc(String(v.valeur).replace(".", ","))} % · ${trop ? "à changer" : "bonne"} · ${esc(v.par)}` : "pas testée"}</span></div>`;
+  }).join("");
+  return `<h2 class="espace">Huile (test du soir)</h2>${lignes}`;
 }
 
 // --- Liste de courses ("Il manque…") ---
