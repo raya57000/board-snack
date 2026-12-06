@@ -184,6 +184,33 @@
           "cat": "Salle"
         },
         {
+          "id": "enseigne",
+          "nom": "Allumer l’enseigne lumineuse",
+          "cat": "Salle",
+          "avant": "17:00"
+        },
+        {
+          "id": "wc-11",
+          "nom": "Vérifier les toilettes",
+          "cat": "Salle",
+          "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
+          "avant": "11:00"
+        },
+        {
+          "id": "wc-15",
+          "nom": "Vérifier les toilettes",
+          "cat": "Salle",
+          "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
+          "avant": "15:00"
+        },
+        {
+          "id": "wc-18",
+          "nom": "Vérifier les toilettes",
+          "cat": "Salle",
+          "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
+          "avant": "18:00"
+        },
+        {
           "id": "burger",
           "nom": "Sauce burger",
           "quantite": "3 ouvertes d’avance",
@@ -266,56 +293,98 @@
       "nom": "Fermeture",
       "taches": [
         {
-          "id": "mq1",
-          "nom": "Filtrer l’huile",
+          "id": "f-bainmarie",
+          "nom": "Éteindre le bain-marie",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "f-friteuses",
+          "nom": "Éteindre les 3 friteuses",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "f-passeplat-off",
+          "nom": "Éteindre le passe-plat",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "f-passeplat",
+          "nom": "Nettoyer le passe-plat",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "f-raya-riz",
+          "nom": "Mettre au frais la sauce Raya et le riz",
+          "cat": "Cuisine"
+        },
+        {
+          "id": "f-demain",
+          "nom": "Vérifier que poulet et steaks sont prêts pour demain",
           "cat": "Cuisine",
-          "consigne": "Selon la procédure de l’établissement"
+          "consigne": "Sinon : laisser un mot pour le lendemain"
         },
         {
-          "id": "mq2",
-          "nom": "Nettoyer la friteuse et ses surfaces extérieures",
+          "id": "f-saladette",
+          "nom": "Bien fermer la saladette",
           "cat": "Cuisine"
         },
         {
-          "id": "mq3",
-          "nom": "Nettoyer le passe-burger",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "mq4",
-          "nom": "Nettoyer les portes des frigos",
+          "id": "f-poubelles",
+          "nom": "Jeter les poubelles",
           "cat": "Cuisine",
-          "consigne": "Y compris celles du soubassement"
+          "consigne": "Aucune poubelle ne reste en place la nuit"
         },
         {
-          "id": "mq5",
-          "nom": "Nettoyer la grille de la hotte",
+          "id": "f-sacs",
+          "nom": "Mettre de nouveaux sacs poubelle",
           "cat": "Cuisine"
         },
         {
-          "id": "mq6",
-          "nom": "Vider et nettoyer le bac de récupération de la plancha",
-          "cat": "Cuisine"
+          "id": "f-hotte",
+          "nom": "Éteindre la hotte",
+          "cat": "Cuisine",
+          "consigne": "En dernier, à la fin"
         },
         {
-          "id": "mq7",
-          "nom": "Balayer sous les plans de travail",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "f7",
-          "nom": "Laver le sol de la salle",
+          "id": "f-enseigne",
+          "nom": "Éteindre l’enseigne lumineuse",
           "cat": "Salle"
         },
         {
-          "id": "f5",
-          "nom": "Vider les poubelles",
+          "id": "f-plateaux",
+          "nom": "Nettoyer et dresser tous les plateaux",
           "cat": "Salle"
         },
         {
-          "id": "f6",
-          "nom": "Faire la caisse",
+          "id": "f-frigo-boissons",
+          "nom": "Appoint du frigo à boissons",
           "cat": "Salle"
+        },
+        {
+          "id": "f-poubelle-salle",
+          "nom": "Vider la poubelle et remettre un sac",
+          "cat": "Salle"
+        },
+        {
+          "id": "f-glace",
+          "nom": "Nettoyer la machine à glace",
+          "cat": "Salle"
+        },
+        {
+          "id": "f-inventaire",
+          "nom": "Inventaire",
+          "cat": "Salle"
+        },
+        {
+          "id": "f-comptoir",
+          "nom": "Nettoyer le comptoir et le plan de travail",
+          "cat": "Salle"
+        },
+        {
+          "id": "f-wc",
+          "nom": "Vérifier les toilettes",
+          "cat": "Salle",
+          "consigne": "Propres, rouleau, poubelle, papier essuie-mains"
         }
       ]
     },
@@ -343,28 +412,23 @@
       "a": "06:00",
       "taches": [
         {
-          "id": "pt1",
-          "nom": "Désinfecter les poignées, boutons et zones de contact fréquentes",
+          "id": "e1",
+          "nom": "Nettoyer la poignée de chaque frigo",
           "cat": "Cuisine"
         },
         {
-          "id": "pt2",
-          "nom": "Nettoyer les siphons et évacuations selon le planning prévu",
+          "id": "e2",
+          "nom": "Nettoyer les toilettes et l’urinoir",
+          "cat": "Salle"
+        },
+        {
+          "id": "e3",
+          "nom": "Une fois fini : vider les seaux et rincer la serpillère",
           "cat": "Cuisine"
         },
         {
-          "id": "pt3",
-          "nom": "Vérifier angles, dessous et derrière les équipements : aucune graisse ni déchet",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "pt4",
-          "nom": "Bons produits et bons dosages, respecter le temps de contact, ne jamais mélanger les produits",
-          "cat": "Cuisine"
-        },
-        {
-          "id": "pt5",
-          "nom": "Avant nettoyage : sécuriser les appareils chauds, respecter refroidissement et consignation",
+          "id": "e4",
+          "nom": "Tous les balais sur les crochets du garage : aucun au sol",
           "cat": "Cuisine"
         }
       ],
