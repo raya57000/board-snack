@@ -8,7 +8,7 @@ import * as S from "../stockage.js";
 import * as Serveur from "../serveur.js";
 import { esc, dateCourte, dateLongue, idUnique } from "../outils.js";
 
-const st = { faqQ: "", faqR: "", faqCat: "", faqEdit: null, pole: null, avant: "", produit: "", onglet: null, jourSel: 1, quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
+const st = { faqQ: "", faqR: "", faqCat: "", faqEdit: null, pole: null, avant: "", produit: "", onglet: null, jourSel: 1, demain: false, quantite: "", quand: "auj", autreDate: "", brouillon: "", info: "", decalage: 0, code: "" };
 let racine, mode, retour;
 let actif = false;
 
@@ -50,6 +50,39 @@ function retirerTache(id) {
   const jours = { ...(planning().jours || {}) };
   jours[st.jourSel] = tachesPlanning(st.jourSel).filter((t) => t.id !== id);
   sauverPlanning(jours);
+}
+
+// --- Listes de tous les jours (Ouverture, Mise en place, Fermeture, Ménage de nuit) ---
+const LISTES = ["ouverture", "miseenplace", "fermeture", "menage"];
+const sectionsListes = () => ((config() || {}).sections || []).filter((x) => LISTES.includes(x.id));
+const estListe = () => typeof st.jourSel === "string";
+const sectionChoisie = () => sectionsListes().find((x) => x.id === st.jourSel);
+function sauverSection(id, taches) {
+  const c = config();
+  S.ecrire("app/config", { ...c, sections: c.sections.map((x) => (x.id === id ? { ...x, taches } : x)) });
+  dessiner();
+}
+function ajouterTacheListe(nom) {
+  nom = nom.trim();
+  const sec = sectionChoisie();
+  if (!nom || !sec) return;
+  const t = { id: idUnique(), nom, cat: poleChoisi() };
+  if (/^\d{2}:\d{2}$/.test(st.avant)) t.avant = st.avant;
+  if (sec.soir && st.demain) { t.pourDemain = true; delete t.avant; if (st.quantite.trim()) t.quantite = st.quantite.trim(); }
+  st.brouillon = ""; st.avant = ""; st.quantite = "";
+  sauverSection(sec.id, [...(sec.taches || []), t]);
+}
+function retirerTacheListe(id) {
+  const sec = sectionChoisie();
+  if (sec) sauverSection(sec.id, (sec.taches || []).filter((t) => t.id !== id));
+}
+
+// Retirer une tâche de tous les jours : 2e appui pour confirmer (pas de fenêtre du navigateur).
+function confirmerRetrait(b) {
+  if (b.dataset.confirme) return true;
+  b.dataset.confirme = "1"; b.textContent = "Sûr ?"; b.classList.add("rouge");
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.confirme; b.textContent = "Retirer"; b.classList.remove("rouge"); } }, 3000);
+  return false;
 }
 
 // --- Mémos (supprimer = marquer supprimé, pour que la suppression se synchronise aussi) ---
@@ -183,24 +216,50 @@ function vueTemperatures() {
   return `<h1>Registre des températures</h1><p class="sous">Les 30 derniers jours relevés. Normes : ${esc(normes)}</p>${blocs || `<p class="sous">Aucun relevé pour l’instant.</p>`}`;
 }
 
+function ligneTache(t, attr) {
+  const quand = t.creneaux ? `avant ${t.creneaux.map((h) => h.replace(":", "h")).join(", ")}` : t.avant ? `avant ${t.avant.replace(":", "h")}` : "";
+  return `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}${t.quantite ? ` <small class="avant">${esc(t.quantite)}</small>` : ""}${quand ? ` <small class="avant">${esc(quand)}</small>` : ""}</span><button class="petit" ${attr}="${esc(t.id)}">Retirer</button></div>`;
+}
 function vuePlanning() {
   const jours = [1, 2, 3, 4, 5, 6, 7].map((j) => {
     const n = tachesPlanning(j).length;
     const nom = R.NOMS_JOURS[j];
     return `<button class="jour ${j === st.jourSel ? "active" : ""}" data-jour="${j}"><span>${nom[0].toUpperCase() + nom.slice(1)}</span><small>${n} tâche${n > 1 ? "s" : ""}</small></button>`;
   }).join("");
-  const nomJour = R.NOMS_JOURS[st.jourSel];
-  const lignes = tachesPlanning(st.jourSel).map((t) =>
-    `<div class="ligne" style="--cat:${esc(couleur(t.cat))}"><span><span class="pastille">${esc(t.cat || "")}</span>${esc(t.nom)}${t.avant ? ` <small class="avant">avant ${esc(t.avant.replace(":", "h"))}</small>` : ""}</span><button class="petit" data-retirer="${esc(t.id)}">Retirer</button></div>`).join("");
-  return `<h1>Planning de la semaine</h1>
-    <p class="sous">Chaque tâche apparaît toute seule le jour J sur la tablette, dans l’onglet « Tâches du jour ».</p>
-    <div class="deux-col"><div class="liste-jours">${jours}</div>
-      <div><h2>${nomJour[0].toUpperCase() + nomJour.slice(1)}</h2>
+  const listes = sectionsListes().map((x) => {
+    const n = (x.taches || []).length;
+    return `<button class="jour ${x.id === st.jourSel ? "active" : ""}" data-liste="${esc(x.id)}"><span>${esc(x.nom)}</span><small>${n} tâche${n > 1 ? "s" : ""}</small></button>`;
+  }).join("");
+  const choixPole = `<div class="choix-pole">${poles().map((p) => `<button type="button" data-pole="${esc(p)}" style="--cat:${esc(couleur(p))}" class="${p === poleChoisi() ? "active" : ""}">${esc(p)}</button>`).join("")}</div>`;
+  const heure = `<label class="champ-heure">Avant<input id="avant" type="time" value="${esc(st.avant)}"></label>`;
+  let droite;
+  const sec = estListe() && sectionChoisie();
+  if (sec) {
+    const taches = sec.taches || [];
+    const demain = taches.filter((t) => t.pourDemain), autres = taches.filter((t) => !t.pourDemain);
+    const bloc = (l) => l.map((t) => ligneTache(t, "data-retirer-liste")).join("") || `<p class="sous">Aucune tâche.</p>`;
+    const choixType = sec.soir ? `<div class="choix-pole"><button type="button" data-demain="0" style="--cat:#3b4650" class="${!st.demain ? "active" : ""}">Tâche de l’après-midi</button><button type="button" data-demain="1" style="--cat:#3b4650" class="${st.demain ? "active" : ""}">Sauce / garniture pour demain</button></div>` : "";
+    const champs = sec.soir && st.demain
+      ? `<input id="quantite" placeholder="Quantité (ex. 3 d’avance)" value="${esc(st.quantite)}" autocomplete="off">`
+      : sec.rappel ? "" : heure;
+    droite = `<h2>${esc(sec.nom)} · tous les jours</h2>
+      <div class="ajout-liste">${choixType}${choixPole}
+      <form class="ajout" data-form="liste"><input id="nouvelle" placeholder="Nouvelle tâche…" value="${esc(st.brouillon)}" autocomplete="off">${champs}<button class="plein">Ajouter</button></form>
+      <p class="sous">La tâche apparaît tout de suite sur la tablette, tous les jours.</p></div>
+      ${sec.soir ? `<h3 class="espace">À faire l’après-midi</h3>${bloc(autres)}<h3 class="espace">Sauces & garnitures (le soir, pour demain)</h3>${bloc(demain)}` : bloc(autres)}`;
+  } else {
+    const nomJour = R.NOMS_JOURS[st.jourSel];
+    const lignes = tachesPlanning(st.jourSel).map((t) => ligneTache(t, "data-retirer")).join("");
+    droite = `<h2>${nomJour[0].toUpperCase() + nomJour.slice(1)} · Tâches du jour</h2>
         ${lignes || `<p class="sous">Aucune tâche ce jour-là.</p>`}
-        <div class="choix-pole">${poles().map((p) => `<button type="button" data-pole="${esc(p)}" style="--cat:${esc(couleur(p))}" class="${p === poleChoisi() ? "active" : ""}">${esc(p)}</button>`).join("")}</div>
-        <form class="ajout" data-form="planning"><input id="nouvelle" placeholder="Nouvelle tâche pour ce jour…" value="${esc(st.brouillon)}" autocomplete="off"><label class="champ-heure">Avant<input id="avant" type="time" value="${esc(st.avant)}"></label><button class="plein">Ajouter</button></form>
-        <p class="sous">L’heure est facultative : la tâche devient orange 30 min avant, puis rouge si elle n’est pas faite.</p>
-      </div></div>`;
+        ${choixPole}
+        <form class="ajout" data-form="planning"><input id="nouvelle" placeholder="Nouvelle tâche pour ce jour…" value="${esc(st.brouillon)}" autocomplete="off">${heure}<button class="plein">Ajouter</button></form>
+        <p class="sous">L’heure est facultative : la tâche devient orange 30 min avant, puis rouge si elle n’est pas faite.</p>`;
+  }
+  return `<h1>Tâches</h1>
+    <p class="sous">« Tâches du jour » : un jour précis de la semaine. Les listes du bas : tous les jours.</p>
+    <div class="deux-col"><div class="liste-jours"><h3>Tâches du jour</h3>${jours}<h3 class="espace">Tous les jours</h3>${listes}</div>
+      <div>${droite}</div></div>`;
 }
 
 function vueMemos() {
@@ -348,7 +407,7 @@ function dessiner() {
   }
   const nbCourses = S.lister("manques").filter((m) => !m.achete && !m.supprime).length;
   const onglets = [["bilan", "Bilan"], ["courses", `Courses${nbCourses ? ` (${nbCourses})` : ""}`], ["temperatures", "Températures"],
-    ["planning", "Planning"], ["memos", "Mémos"], ["faq", "FAQ"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
+    ["planning", "Tâches"], ["memos", "Mémos"], ["faq", "FAQ"], ["reglages", mode === "telephone" ? "Compte" : "Réglages"]];
   const vues = { bilan: vueBilan, courses: vueCourses, temperatures: vueTemperatures, planning: vuePlanning, memos: vueMemos, faq: vueFaqGerant, reglages: vueReglages };
   racine.innerHTML = `<div class="gerant">
     <nav class="onglets">${mode === "tablette" ? `<button class="retour" data-retour>← Retour au board</button>` : ""}
@@ -378,6 +437,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "autre-date") st.autreDate = e.target.value;
   if (e.target.id === "email") st.email = e.target.value;
   if (e.target.id === "avant") st.avant = e.target.value;
+  if (e.target.id === "quantite") st.quantite = e.target.value;
   if (e.target.id === "faq-q") st.faqQ = e.target.value;
   if (e.target.id === "faq-r") st.faqR = e.target.value;
   if (e.target.id === "faq-cat") st.faqCat = e.target.value;
@@ -388,6 +448,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target.dataset.form;
   if (f === "planning") ajouterTache(racine.querySelector("#nouvelle").value);
+  else if (f === "liste") ajouterTacheListe(racine.querySelector("#nouvelle").value);
   else if (f === "course") ajouterCourse();
   else if (f === "faq") enregistrerFaq();
   else if (f === "connexion") connecter();
@@ -405,6 +466,9 @@ document.addEventListener("click", (e) => {
   if (b.dataset.onglet) { st.onglet = b.dataset.onglet; st.info = ""; st.brouillon = ""; dessiner(); }
   else if (b.dataset.pole) { st.pole = b.dataset.pole; dessiner(); }
   else if (b.dataset.jour) { st.jourSel = Number(b.dataset.jour); dessiner(); }
+  else if (b.dataset.liste) { st.jourSel = b.dataset.liste; st.demain = false; dessiner(); }
+  else if (b.dataset.demain) { st.demain = b.dataset.demain === "1"; dessiner(); }
+  else if (b.dataset.retirerListe) { if (confirmerRetrait(b)) retirerTacheListe(b.dataset.retirerListe); }
   else if (b.dataset.retirer) retirerTache(b.dataset.retirer);
   else if (b.dataset.achete) marquerAchete(b.dataset.achete);
   else if (b.dataset.faqEdit) { const i = (faq().items || []).find((x) => x.id === b.dataset.faqEdit); if (i) { st.faqEdit = i.id; st.faqQ = i.q; st.faqR = i.r; st.faqCat = i.cat || ""; dessiner(); } }

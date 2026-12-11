@@ -385,3 +385,12 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 
 /* iPhone installé sur l'écran d'accueil : ne pas passer sous l'encoche */
 .gerant { padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+
+/* Onglet Tâches : titres de groupe dans la colonne de gauche, bouton de confirmation */
+.liste-jours h3 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #69717b; grid-column: 1 / -1; }
+.liste-jours h3.espace, h3.espace { margin-top: 14px; }
+button.petit.rouge { background: #c0392b; color: #fff; border-color: #c0392b; }
+form.ajout #quantite { flex: 0 1 220px; }
+.ajout-liste { margin-bottom: 18px; }
+.ajout-liste .choix-pole:first-child { margin-top: 6px; }
+@media (orientation: portrait) { .ajout-liste .ajout { flex-wrap: wrap; } .ajout-liste .ajout #nouvelle { flex: 1 1 100%; } }
