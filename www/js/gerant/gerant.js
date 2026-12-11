@@ -273,14 +273,29 @@ async function activerNotifications() {
     if ((await Notification.requestPermission()) !== "granted") { st.info = "Notifications refusées."; dessiner(); return; }
     const reg = await navigator.serviceWorker.ready;
     const { publique } = await Serveur.appelerFonction("bilan", "cle");
-    const abo = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64VersOctets(publique) }));
+    let abo = await reg.pushManager.getSubscription();
+    if (abo && !memeCle(abo, publique)) { await abo.unsubscribe(); abo = null; } // ancienne clé : on se réinscrit
+    if (!abo) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64VersOctets(publique) });
     await Serveur.enregistrerAbonnement(abo);
     st.abonne = true; st.info = "Notification du bilan activée.";
   } catch (e) { st.info = "Activation impossible : vérifie ta connexion internet et réessaie."; }
   dessiner();
 }
+function memeCle(abo, publique) {
+  const k = abo.options && abo.options.applicationServerKey;
+  if (!k) return true; // le téléphone ne dit pas sa clé : on lui fait confiance
+  const a = new Uint8Array(k), b = urlBase64VersOctets(publique);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
 async function verifierAbonnement() {
-  try { const reg = await navigator.serviceWorker.getRegistration(); st.abonne = !!(reg && (await reg.pushManager.getSubscription())); } catch { st.abonne = false; }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const abo = reg && (await reg.pushManager.getSubscription());
+    st.abonne = !!abo;
+    if (abo) { // abonnement fait avec une ancienne clé du serveur : il faut réactiver
+      try { const { publique } = await Serveur.appelerFonction("bilan", "cle"); if (!memeCle(abo, publique)) st.abonne = false; } catch { /* hors ligne */ }
+    }
+  } catch { st.abonne = false; }
 }
 
 export function formulaireConnexion() {

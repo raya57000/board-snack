@@ -46,7 +46,7 @@ async function envoyer(email: string | null, message: { titre: string; corps: st
   let ok = 0;
   for (const a of data || []) {
     try { await webpush.sendNotification(a.abonnement, JSON.stringify({ ...message, url: PAGES })); ok++; }
-    catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await sb.from("abonnements").delete().eq("endpoint", a.endpoint); }
+    catch (e) { if (e && ([403, 404, 410].includes(e.statusCode))) await sb.from("abonnements").delete().eq("endpoint", a.endpoint); }
   }
   return ok;
 }
