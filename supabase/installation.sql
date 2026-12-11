@@ -18,3 +18,6 @@ create index if not exists docs_recu_idx on public.docs (recu);
 alter table public.docs enable row level security;
 drop policy if exists "connectes" on public.docs;
 create policy "connectes" on public.docs for all to authenticated using (true) with check (true);
+
+-- Mise à jour du 11/12/2026 : accès limité à une liste de comptes (voir migrations board_snack_synchro et board_snack_droits
+-- appliquées sur le projet Supabase « Raya »). La clé publique dans www/config/serveur.json ne donne accès à rien sans compte autorisé.
