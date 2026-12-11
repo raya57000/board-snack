@@ -300,18 +300,25 @@ function marquerLus() {
 }
 let audio = null, dernierSon = 0, derniersNonLus = "";
 function carillon() {
+  // 3 fois de suite une mélodie de 4 notes, forte et bien audible en cuisine (environ 4 secondes en tout).
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === "suspended") audio.resume();
-    const t0 = audio.currentTime;
-    [[880, 0], [1175, 0.22], [1568, 0.44]].forEach(([f, d]) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + d);
-      g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6);
-      o.connect(g).connect(audio.destination); o.start(t0 + d); o.stop(t0 + d + 0.65);
-    });
+    const t0 = audio.currentTime + 0.05;
+    const notes = [[784, 0], [988, 0.28], [1175, 0.56], [1568, 0.84]];
+    for (let rep = 0; rep < 3; rep++) {
+      notes.forEach(([f, d]) => {
+        const debut = t0 + rep * 1.4 + d;
+        for (const [type, vol] of [["triangle", 0.9], ["sine", 0.5]]) {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = type; o.frequency.value = type === "sine" ? f * 2 : f;
+          g.gain.setValueAtTime(0.0001, debut);
+          g.gain.exponentialRampToValueAtTime(vol, debut + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, debut + 0.9);
+          o.connect(g).connect(audio.destination); o.start(debut); o.stop(debut + 0.95);
+        }
+      });
+    }
   } catch { /* son indisponible : la fenêtre s'affiche quand même */ }
 }
 // Le navigateur n'autorise parfois le son qu'après un premier toucher : on le débloque dès que quelqu'un touche l'écran.

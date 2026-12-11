@@ -73,3 +73,19 @@ export async function recevoir(depuis) {
   if (!r.ok) throw new Error("reception " + r.status);
   return r.json();
 }
+
+// --- Notifications (iPhone) ---
+export async function appelerFonction(nom, action) {
+  const r = await fetch(`${reglages.url}/functions/v1/${nom}?action=${encodeURIComponent(action)}`, { method: "POST", headers: await entetes(), body: "{}" });
+  if (!r.ok) throw new Error("fonction " + r.status);
+  return r.json();
+}
+export async function enregistrerAbonnement(abonnement) {
+  const a = abonnement.toJSON();
+  const r = await fetch(`${reglages.url}/rest/v1/abonnements?on_conflict=endpoint`, {
+    method: "POST",
+    headers: { ...(await entetes()), Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify([{ endpoint: a.endpoint, email: emailConnecte().toLowerCase(), abonnement: a }]),
+  });
+  if (!r.ok) throw new Error("abonnement " + r.status);
+}

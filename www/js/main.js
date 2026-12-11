@@ -52,6 +52,9 @@ document.addEventListener("click", (e) => {
 function versGerant() { suspendreBoard(); demarrerGerant(app, { mode: "tablette", retour: versBoard }); }
 function versBoard() { suspendreGerant(); reprendreBoard(); }
 
+// Page iPhone : service de notifications (ne sert pas sur la tablette).
+if (mode === "telephone" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 (async () => {
   await semerContenu();
   await S.demarrer(mode);

@@ -24,6 +24,7 @@ export function demarrerGerant(el, options) {
   st.onglet = "bilan";
   st.jourSel = R.jourSemaine(cleAujourdhui());
   st.info = ""; st.decalage = 0;
+  if (mode === "telephone" && "serviceWorker" in navigator) verifierAbonnement().then(() => { if (st.onglet === "reglages") dessiner(); });
   dessiner();
 }
 export function suspendreGerant() { actif = false; }
@@ -239,7 +240,47 @@ function vueReglages() {
     <h2 style="margin-top:28px">Code gérant</h2>
     <form class="ajout" data-form="code"><input id="nouveau-code" inputmode="numeric" maxlength="8" placeholder="Nouveau code (4 chiffres ou plus)" autocomplete="off"><button class="plein">Changer</button></form>
     ${window.AndroidBoard ? `<h2 style="margin-top:28px">Tablette</h2><button class="plein" data-android>Ouvrir les réglages Android</button>` : ""}` : "";
-  return `<h1>Réglages</h1><h2 style="margin-top:18px">Synchronisation</h2>${connexion}${tablette}`;
+  return `<h1>Réglages</h1><h2 style="margin-top:18px">Synchronisation</h2>${connexion}${tablette}${mode === "telephone" ? vueNotifications() : ""}`;
+}
+
+// --- Notification du bilan de fin de journée (iPhone) ---
+function urlBase64VersOctets(b64) {
+  const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+function etatNotifications() {
+  const installe = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return installe ? "impossible" : "installer";
+  if (Notification.permission === "denied") return "refusee";
+  return Notification.permission === "granted" && st.abonne ? "active" : "inactive";
+}
+function vueNotifications() {
+  const e = etatNotifications();
+  const texte = {
+    installer: "Pour recevoir le bilan, ajoute d’abord cette page à l’écran d’accueil (Safari > Partager > Sur l’écran d’accueil), puis ouvre-la depuis l’icône « Board ».",
+    impossible: "Ce téléphone ne permet pas les notifications (iOS 16.4 minimum).",
+    refusee: "Les notifications sont bloquées. Va dans Réglages de l’iPhone > Notifications > Board, et autorise-les.",
+    inactive: "Reçois le bilan de fin de journée : dès que la fermeture est finie, ou à 0h30 au plus tard.",
+    active: "Activée sur ce téléphone. Tu recevras le bilan chaque soir.",
+  }[e];
+  return `<h2 class="espace">Notification du bilan</h2><p class="sous">${esc(texte)}</p>
+    ${e === "inactive" ? `<button class="plein" data-notif-activer>Activer la notification</button>` : ""}
+    ${e === "active" ? `<button class="plein" data-notif-essai>Envoyer une notification d’essai</button>` : ""}`;
+}
+async function activerNotifications() {
+  st.info = "Activation…"; dessiner();
+  try {
+    if ((await Notification.requestPermission()) !== "granted") { st.info = "Notifications refusées."; dessiner(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const { publique } = await Serveur.appelerFonction("bilan", "cle");
+    const abo = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64VersOctets(publique) }));
+    await Serveur.enregistrerAbonnement(abo);
+    st.abonne = true; st.info = "Notification du bilan activée.";
+  } catch (e) { st.info = "Activation impossible : vérifie ta connexion internet et réessaie."; }
+  dessiner();
+}
+async function verifierAbonnement() {
+  try { const reg = await navigator.serviceWorker.getRegistration(); st.abonne = !!(reg && (await reg.pushManager.getSubscription())); } catch { st.abonne = false; }
 }
 
 export function formulaireConnexion() {
@@ -358,6 +399,8 @@ document.addEventListener("click", (e) => {
   else if (b.hasAttribute("data-publier")) publierMemo();
   else if (b.dataset.suppr) supprimerMemo(b.dataset.suppr);
   else if (b.dataset.decal) { st.decalage = Math.min(0, st.decalage + Number(b.dataset.decal)); dessiner(); }
+  else if (b.hasAttribute("data-notif-activer")) activerNotifications();
+  else if (b.hasAttribute("data-notif-essai")) { st.info = "Envoi…"; dessiner(); Serveur.appelerFonction("bilan", "essai").then((r) => { st.info = r.envoyees ? "Notification d’essai envoyée." : "Aucun téléphone abonné."; dessiner(); }).catch(() => { st.info = "Envoi impossible : vérifie ta connexion."; dessiner(); }); }
   else if (b.hasAttribute("data-deconnexion")) { Serveur.seDeconnecter(); S.synchroniser(); dessiner(); }
   else if (b.hasAttribute("data-android")) window.AndroidBoard.ouvrirReglages();
   else if (b.hasAttribute("data-retour")) retour();
