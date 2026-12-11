@@ -200,7 +200,8 @@ function dessiner() {
   const memosJour = R.memosDuJour(memos(), st.cle);
   const coches = st.etat.coches || {};
   const ign = st.etat.ignorees || {};
-  const visibles = (sId) => taches.filter((t) => t.section === sId && !ign[t.cle]);
+  // Tâches répétées (toilettes 11h/15h/18h) : seulement le passage en cours.
+  const visibles = (sId) => taches.filter((t) => t.section === sId && !ign[t.cle] && R.visibleMaintenant(t, maintenant, st.cle));
   const rappelFini = (s) => R.rappelTermine(s, maintenant, st.cle);
   const horaire = (t, fait) => R.etatHoraire(t, maintenant, st.cle, fait);
 

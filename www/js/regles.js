@@ -61,6 +61,12 @@ export function tachesDuJour(config, planning, cle, etat) {
   for (const s of sections) {
     for (const t of s.taches || []) {
       if (Array.isArray(t.jours) && !t.jours.includes(jourSemaine(cle))) continue; // tâche d'un jour précis (ex. ménage du lundi)
+      if (Array.isArray(t.creneaux) && t.creneaux.length) {
+        // Tâche répétée dans la journée (ex. toilettes avant 11h, 15h, 18h) : un passage par créneau.
+        t.creneaux.forEach((hh, i) => liste.push({ cle: `${s.id}.${t.id}@${hh}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false,
+          rappel: !!s.rappel, nuit: !!s.nuit, avant: hh, debut: i > 0 ? t.creneaux[i - 1] : "", creneau: true, consigne: t.consigne || "" }));
+        continue;
+      }
       liste.push({ cle: `${s.id}.${t.id}`, nom: t.nom, cat: t.cat, section: s.id, reportee: false, rappel: !!s.rappel, nuit: !!s.nuit, avant: t.avant || "", consigne: t.consigne || "", quantite: t.quantite || "", pourDemain: !!t.pourDemain });
     }
   }
@@ -88,7 +94,7 @@ export function calculerReports(config, planning, cleAujourdhui, etatVeille) {
   const coches = etatVeille.coches || {};
   const ignorees = etatVeille.ignorees || {};
   return hier
-    .filter((t) => !t.reportee && !t.rappel && !t.nuit && !t.huile && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
+    .filter((t) => !t.reportee && !t.rappel && !t.nuit && !t.huile && !t.creneau && !coches[t.cle] && !ignorees[t.cle] && !aujourdhui.has(t.cle))
     .map((t) => ({ cle: `rep.${t.cle}`, nom: t.nom, cat: t.cat, section: t.section, de: cleVeille }));
 }
 
@@ -322,4 +328,13 @@ export function lirePourcentage(texte) {
 export function noterHuile(etat, friteuse, valeur, par, heure) {
   return { ...etat, huile: { ...(etat.huile || {}), [friteuse]: { valeur, par: par || "", heure } },
     coches: { ...(etat.coches || {}), [`huile.soir.${friteuse}`]: { par: par || "", heure } } };
+}
+
+// Une tâche à créneaux ne s'affiche que pendant son créneau : du créneau précédent (ou du matin) jusqu'à son heure.
+// Passé son heure, elle disparaît, faite ou pas (le bilan du gérant garde la trace de chaque passage).
+export function visibleMaintenant(tache, maintenant, cleDuJour) {
+  if (!tache.creneau) return true;
+  if (dateVersCle(maintenant) !== cleDuJour) return false;
+  const min = maintenant.getHours() * 60 + maintenant.getMinutes();
+  return min < minutes(tache.avant) && (!tache.debut || min >= minutes(tache.debut));
 }

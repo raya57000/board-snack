@@ -229,3 +229,16 @@ test("huile : test du soir -> consigne du lendemain matin (changer si > 20 %)", 
   assert.equal(R.calculerReports(cfg, null, "2026-12-07", dimanche).length, 0); // jamais reportées
   assert.equal(R.lirePourcentage("18,5"), 18.5); assert.equal(R.lirePourcentage("abc"), null); assert.equal(R.lirePourcentage("90"), null);
 });
+
+test("toilettes à créneaux : un seul passage visible à la fois, chacun compté et jamais reporté", () => {
+  const cfg = { sections: [{ id: "mep", taches: [{ id: "wc", nom: "Vérifier les toilettes", creneaux: ["11:00", "15:00", "18:00"] }] }] };
+  const l = R.tachesDuJour(cfg, null, "2026-12-11", {});
+  assert.deepEqual(l.map((x) => x.cle), ["mep.wc@11:00", "mep.wc@15:00", "mep.wc@18:00"]);
+  const vis = (h, m) => l.filter((x) => R.visibleMaintenant(x, new Date(2026, 11, 11, h, m), "2026-12-11")).map((x) => x.avant);
+  assert.deepEqual(vis(10, 0), ["11:00"]);
+  assert.deepEqual(vis(11, 0), ["15:00"]);
+  assert.deepEqual(vis(16, 30), ["18:00"]);
+  assert.deepEqual(vis(19, 0), []);
+  assert.equal(R.progression(l, {}).total, 3);
+  assert.equal(R.calculerReports(cfg, null, "2026-12-12", {}).length, 0);
+});

@@ -190,25 +190,15 @@
           "avant": "17:00"
         },
         {
-          "id": "wc-11",
+          "id": "wc",
           "nom": "Vérifier les toilettes",
           "cat": "Salle",
           "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
-          "avant": "11:00"
-        },
-        {
-          "id": "wc-15",
-          "nom": "Vérifier les toilettes",
-          "cat": "Salle",
-          "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
-          "avant": "15:00"
-        },
-        {
-          "id": "wc-18",
-          "nom": "Vérifier les toilettes",
-          "cat": "Salle",
-          "consigne": "Propres, rouleau, poubelle, papier essuie-mains",
-          "avant": "18:00"
+          "creneaux": [
+            "11:00",
+            "15:00",
+            "18:00"
+          ]
         },
         {
           "id": "burger",
@@ -286,7 +276,21 @@
       "id": "calme",
       "nom": "Tâches du jour",
       "hebdo": true,
-      "taches": []
+      "taches": [
+        {
+          "id": "plonge",
+          "nom": "Faire la plonge",
+          "cat": "Cuisine",
+          "avant": "15:00"
+        },
+        {
+          "id": "plonge-rangee",
+          "nom": "Ranger la plonge",
+          "cat": "Cuisine",
+          "avant": "18:00",
+          "consigne": "Bien respecter les emplacements de la plonge"
+        }
+      ]
     },
     {
       "id": "fermeture",
@@ -430,6 +434,11 @@
           "id": "e4",
           "nom": "Tous les balais sur les crochets du garage : aucun au sol",
           "cat": "Cuisine"
+        },
+        {
+          "id": "e5",
+          "nom": "Éteindre les lumières de la salle et du garage",
+          "cat": "Salle"
         }
       ],
       "rappel": true
