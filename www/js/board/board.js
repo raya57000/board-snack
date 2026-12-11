@@ -38,6 +38,7 @@ function tic() {
   const hc = racine.querySelector(".horloge");
   if (hc) hc.textContent = heureCourte();
   verifierJour();
+  verifierMemos();
   const m = heureCourte();
   if (m !== st.minute && !st.fenetre) {
     const avant = rappelsFinis();
@@ -269,15 +270,57 @@ function dessiner() {
     <div class="corps">
       <nav>
         <div class="sections">${boutonsSections}</div>
-        <div class="pied-nav"><span class="etat-synchro ${sy.cls}">${sy.txt}</span><button class="lien-gerant" data-gerant>Gérant</button></div>
       </nav>
       <section class="zone">
         ${contenu}
       </section>
+      <div class="pied-nav"><span class="etat-synchro ${sy.cls}">${sy.txt}</span><button class="lien-gerant" data-gerant>Gérant</button></div>
     </div>
   </div>
   ${st.toast ? `<div class="toast">${esc(st.toast)}</div>` : ""}
-  ${fenetre(c)}`;
+  ${fenetre(c) || alerteGerant()}`;
+}
+
+// --- Mémo du gérant : carillon + fenêtre « J'ai lu » (le carillon revient chaque minute tant que personne n'a lu) ---
+const CLE_LUS = "board:memosLus";
+const lus = () => { try { return JSON.parse(localStorage.getItem(CLE_LUS)) || []; } catch { return []; } };
+const nonLus = () => (st.cle ? R.memosGerantNonLus(memos(), st.cle, lus()) : []);
+function alerteGerant() {
+  const l = nonLus();
+  if (!l.length) return "";
+  return `<div class="voile"><div class="fenetre alerte-gerant">
+    <div class="ag-tete"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg><h3>Message du gérant</h3></div>
+    ${l.map((m) => `<p class="ag-texte">${esc(m.texte)}</p>`).join("")}
+    <button class="plein ag-lu" data-memo-lu>J’ai lu</button></div></div>`;
+}
+function marquerLus() {
+  const ids = [...new Set([...lus(), ...nonLus().map((m) => m.id)])].slice(-200);
+  try { localStorage.setItem(CLE_LUS, JSON.stringify(ids)); } catch { /* rien */ }
+  dessiner();
+}
+let audio = null, dernierSon = 0, derniersNonLus = "";
+function carillon() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t0 = audio.currentTime;
+    [[880, 0], [1175, 0.22], [1568, 0.44]].forEach(([f, d]) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6);
+      o.connect(g).connect(audio.destination); o.start(t0 + d); o.stop(t0 + d + 0.65);
+    });
+  } catch { /* son indisponible : la fenêtre s'affiche quand même */ }
+}
+// Le navigateur n'autorise parfois le son qu'après un premier toucher : on le débloque dès que quelqu'un touche l'écran.
+document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch { /* rien */ } });
+function verifierMemos() {
+  const l = nonLus();
+  const ids = l.map((m) => m.id).join();
+  if (ids !== derniersNonLus) { derniersNonLus = ids; if (l.length) { dernierSon = 0; if (!st.fenetre) dessiner(); } }
+  if (l.length && Date.now() - dernierSon >= 60000) { dernierSon = Date.now(); carillon(); }
 }
 
 // Le soir, si la mise en place pour demain n'est pas finie : un bandeau de rappel qui ouvre l'onglet.
@@ -466,6 +509,7 @@ document.addEventListener("click", (e) => {
   else if (d.choix) choisirPrenom(d.choix);
   else if (b.hasAttribute("data-fermer")) { st.apresPrenom = null; fermer(); }
   else if (b.hasAttribute("data-gerant")) ouvrirGerant();
+  else if (b.hasAttribute("data-memo-lu")) marquerLus();
   else if (b.hasAttribute("data-mot")) ouvrirMot();
   else if (b.hasAttribute("data-manque")) ouvrirManque();
   else if (d.auteur) { st.fenetre.auteur = d.auteur; st.fenetre.erreur = ""; dessiner(); }

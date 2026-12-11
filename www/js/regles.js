@@ -338,3 +338,9 @@ export function visibleMaintenant(tache, maintenant, cleDuJour) {
   const min = maintenant.getHours() * 60 + maintenant.getMinutes();
   return min < minutes(tache.avant) && (!tache.debut || min >= minutes(tache.debut));
 }
+
+// Mémos du gérant pas encore lus sur la tablette (pour la sonnerie et la fenêtre « J'ai lu »).
+export function memosGerantNonLus(memos, cle, lus) {
+  const vus = new Set(lus || []);
+  return memosDuJour(memos, cle).filter((m) => (m.auteur || "Gérant") === "Gérant" && !vus.has(m.id));
+}

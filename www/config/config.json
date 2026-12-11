@@ -136,6 +136,19 @@
           "avant": "18:00"
         },
         {
+          "id": "plonge",
+          "nom": "Faire la plonge",
+          "cat": "Cuisine",
+          "avant": "15:00"
+        },
+        {
+          "id": "plonge-rangee",
+          "nom": "Ranger la plonge",
+          "cat": "Cuisine",
+          "avant": "18:00",
+          "consigne": "Bien respecter les emplacements de la plonge"
+        },
+        {
           "id": "frigo-boissons-plein",
           "nom": "Remplir complètement le frigo à boissons",
           "cat": "Salle",
@@ -276,21 +289,7 @@
       "id": "calme",
       "nom": "Tâches du jour",
       "hebdo": true,
-      "taches": [
-        {
-          "id": "plonge",
-          "nom": "Faire la plonge",
-          "cat": "Cuisine",
-          "avant": "15:00"
-        },
-        {
-          "id": "plonge-rangee",
-          "nom": "Ranger la plonge",
-          "cat": "Cuisine",
-          "avant": "18:00",
-          "consigne": "Bien respecter les emplacements de la plonge"
-        }
-      ]
+      "taches": []
     },
     {
       "id": "fermeture",

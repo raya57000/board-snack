@@ -242,3 +242,12 @@ test("toilettes à créneaux : un seul passage visible à la fois, chacun compt�
   assert.equal(R.progression(l, {}).total, 3);
   assert.equal(R.calculerReports(cfg, null, "2026-12-12", {}).length, 0);
 });
+
+test("mémo du gérant : non lu tant que « J'ai lu » n'est pas touché, jamais pour les mots de l'équipe", () => {
+  const m = [{ id: "a", date: "2026-12-11", texte: "Réunion 15h", auteur: "Gérant", cree: 1 },
+    { id: "b", date: "2026-12-11", texte: "Plus de sauce", auteur: "Karim", cree: 2 },
+    { id: "c", date: "2026-12-12", texte: "Demain", auteur: "Gérant", cree: 3 }];
+  assert.deepEqual(R.memosGerantNonLus(m, "2026-12-11", []).map((x) => x.id), ["a"]);
+  assert.deepEqual(R.memosGerantNonLus(m, "2026-12-11", ["a"]), []);
+  assert.deepEqual(R.memosGerantNonLus(m, "2026-12-12", ["a"]).map((x) => x.id), ["c"]);
+});
