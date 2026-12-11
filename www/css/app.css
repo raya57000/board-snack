@@ -38,7 +38,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .memo p { margin: 0; }
 .bravo { background: var(--vert-fond); border: 2px solid var(--vert-bord); color: var(--vert); border-radius: 12px; padding: 14px 20px; font-size: 20px; font-weight: 800; text-align: center; }
 
-.corps { display: grid; grid-template-columns: 290px 1fr; gap: 24px; align-items: start; }
+.corps { display: grid; grid-template-columns: 290px 1fr; gap: 24px; align-items: start; align-content: start; }
 .sections { display: grid; gap: 10px; }
 .section { display: flex; justify-content: space-between; align-items: center; min-height: 60px; padding: 0 22px; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); font-weight: 800; font-size: 19px; text-align: left; }
 .section.ok { background: var(--vert-fond); border-color: var(--vert-bord); color: var(--vert); }
@@ -345,3 +345,24 @@ input[type=date] { min-height: 52px; padding: 0 14px; border: 2px solid var(--bo
 .carte.huile-changer { background: #fde4e1; border-color: #e0786b; }
 .carte.huile-changer strong { color: #8c1d16; }
 .carte.huile-changer small { color: #b3261e; font-weight: 800; }
+
+/* ---------- Tablette tournée en portrait ---------- */
+/* Onglets en ligne sous l'en-tête, Cuisine | Salle toujours côte à côte. */
+@media (orientation: portrait) and (min-width: 600px) {
+  .board { padding: 18px 20px; gap: 12px; }
+  .entete { flex-wrap: wrap; gap: 12px 20px; }
+  .date { flex: 1; }
+  .progres { flex-basis: 100%; order: 3; }
+  .actions-entete { order: 4; flex-basis: 100%; }
+  .actions-entete button, .actions-entete .btn-question { flex: 1; justify-content: center; font-size: 16px; gap: 8px; }
+  .actions-entete svg { width: 20px; height: 20px; }
+  .corps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .sections { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .section { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 62px; padding: 6px 14px; font-size: 16px; line-height: 1.2; }
+  .section span:last-child { font-size: 14px; opacity: .85; }
+  .pied-nav { margin-top: 8px; }
+  .colonnes, .colonnes.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colonnes.n1 .colonne { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ligne-temp { grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
+  .ligne-temp .appareil { grid-column: auto; }
+}

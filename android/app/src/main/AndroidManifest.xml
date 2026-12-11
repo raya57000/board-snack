@@ -12,12 +12,12 @@
         android:allowBackup="false"
         android:theme="@style/Theme.Board">
 
-        <!-- Paysage verrouillé, une seule fenêtre, écran d'accueil possible (= lancement au démarrage de la tablette). -->
+        <!-- Paysage ou portrait selon la rotation de la tablette (suit le réglage « rotation auto »), une seule fenêtre, écran d'accueil possible (= lancement au démarrage de la tablette). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
